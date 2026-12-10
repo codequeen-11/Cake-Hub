@@ -1,0 +1,218 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  BAKERY_OWNER
+  BAKERY_STAFF
+  CUSTOMER
+}
+
+enum FulfillmentType {
+  PICKUP
+  DELIVERY
+}
+
+enum OrderStatus {
+  PENDING
+  DEPOSIT_SUBMITTED
+  CONFIRMED
+  IN_PREPARATION
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum DepositStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model Bakery {
+  id                  String        @id @default(cuid())
+  name                String
+  slug                String        @unique
+  description         String?
+  logoUrl             String?
+  coverUrl            String?
+  phone               String
+  whatsappNumber      String?
+  telegramUsername    String?
+  address             String?
+  city                String        @default("Addis Ababa")
+  depositPercentage   Int           @default(50)
+  paymentInstructions String?
+  dailyOrderLimit     Int           @default(15)
+  isActive            Boolean       @default(true)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  users        User[]
+  categories   Category[]
+  cakes        Cake[]
+  orders       Order[]
+  blockedDates BlockedDate[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  phone        String?
+  passwordHash String
+  name         String
+  role         UserRole @default(BAKERY_OWNER)
+  bakeryId     String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  bakery           Bakery?          @relation(fields: [bakeryId], references: [id], onDelete: SetNull)
+  verifiedDeposits DepositPayment[] @relation("VerifiedBy")
+
+  @@index([bakeryId])
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  bakeryId  String
+  name      String
+  slug      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bakery Bakery @relation(fields: [bakeryId], references: [id], onDelete: Cascade)
+  cakes  Cake[]
+
+  @@unique([bakeryId, slug])
+  @@index([bakeryId])
+}
+
+model Cake {
+  id               String   @id @default(cuid())
+  bakeryId         String
+  categoryId       String?
+  name             String
+  slug             String
+  description      String?
+  basePrice        Decimal  @db.Decimal(10, 2)
+  images           String[] @default([])
+  tags             String[] @default([])
+  prepDaysRequired Int      @default(2)
+  isAvailable      Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  bakery       Bakery            @relation(fields: [bakeryId], references: [id], onDelete: Cascade)
+  category     Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  optionGroups CakeOptionGroup[]
+  orderItems   OrderItem[]
+
+  @@unique([bakeryId, slug])
+  @@index([bakeryId])
+  @@index([categoryId])
+}
+
+model CakeOptionGroup {
+  id         String   @id @default(cuid())
+  cakeId     String
+  name       String
+  isRequired Boolean  @default(true)
+  sortOrder  Int      @default(0)
+
+  cake    Cake         @relation(fields: [cakeId], references: [id], onDelete: Cascade)
+  options CakeOption[]
+
+  @@index([cakeId])
+}
+
+model CakeOption {
+  id         String  @id @default(cuid())
+  groupId    String
+  label      String
+  priceDelta Decimal @default(0) @db.Decimal(10, 2)
+  sortOrder  Int     @default(0)
+
+  group CakeOptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+}
+
+model BlockedDate {
+  id        String   @id @default(cuid())
+  bakeryId  String
+  date      DateTime @db.Date
+  reason    String?
+  createdAt DateTime @default(now())
+
+  bakery Bakery @relation(fields: [bakeryId], references: [id], onDelete: Cascade)
+
+  @@unique([bakeryId, date])
+  @@index([bakeryId])
+}
+
+model Order {
+  id              String          @id @default(cuid())
+  orderNumber     String          @unique
+  bakeryId        String
+  customerName    String
+  customerPhone   String
+  fulfillmentType FulfillmentType @default(PICKUP)
+  deliveryAddress String?
+  eventDate       DateTime        @db.Date
+  status          OrderStatus     @default(PENDING)
+  totalAmount     Decimal         @db.Decimal(10, 2)
+  depositRequired Decimal         @db.Decimal(10, 2)
+  notes           String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  bakery   Bakery           @relation(fields: [bakeryId], references: [id], onDelete: Cascade)
+  items    OrderItem[]
+  deposits DepositPayment[]
+
+  @@index([bakeryId])
+  @@index([bakeryId, eventDate])
+  @@index([orderNumber, customerPhone])
+}
+
+model OrderItem {
+  id                String   @id @default(cuid())
+  orderId           String
+  cakeId            String
+  quantity          Int      @default(1)
+  unitPrice         Decimal  @db.Decimal(10, 2)
+  selectedOptions   Json     @default("[]")
+  customText        String?
+  referenceImageUrl String?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  cake  Cake  @relation(fields: [cakeId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+}
+
+model DepositPayment {
+  id              String        @id @default(cuid())
+  orderId         String
+  amount          Decimal       @db.Decimal(10, 2)
+  method          String
+  referenceCode   String?
+  receiptImageUrl String?
+  status          DepositStatus @default(PENDING)
+  verifiedById    String?
+  verifiedAt      DateTime?
+  createdAt       DateTime      @default(now())
+
+  order      Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  verifiedBy User? @relation("VerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}

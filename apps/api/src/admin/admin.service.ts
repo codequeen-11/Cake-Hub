@@ -1,0 +1,256 @@
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type { DepositStatus, OrderStatus } from '@cakehub/shared';
+import type { AuthUser } from '../auth/current-user.decorator';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class AdminService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private requireBakeryId(user: AuthUser): string {
+    if (!user.bakeryId) {
+      throw new ForbiddenException('No bakery associated with this account');
+    }
+    return user.bakeryId;
+  }
+
+  async getOverview(user: AuthUser) {
+    const bakeryId = this.requireBakeryId(user);
+    const [totalOrders, pendingOrders, pendingDeposits, totalCakes] =
+      await Promise.all([
+        this.prisma.order.count({ where: { bakeryId } }),
+        this.prisma.order.count({
+          where: {
+            bakeryId,
+            status: { in: ['PENDING', 'DEPOSIT_SUBMITTED'] },
+          },
+        }),
+        this.prisma.depositPayment.count({
+          where: { order: { bakeryId }, status: 'PENDING' },
+        }),
+        this.prisma.cake.count({ where: { bakeryId } }),
+      ]);
+
+    return { totalOrders, pendingOrders, pendingDeposits, totalCakes };
+  }
+
+  async getBakery(user: AuthUser) {
+    const bakeryId = this.requireBakeryId(user);
+    return this.prisma.bakery.findUnique({ where: { id: bakeryId } });
+  }
+
+  async updateBakery(
+    user: AuthUser,
+    data: Partial<{
+      name: string;
+      description: string;
+      phone: string;
+      whatsappNumber: string;
+      telegramUsername: string;
+      address: string;
+      city: string;
+      depositPercentage: number;
+      paymentInstructions: string;
+      dailyOrderLimit: number;
+    }>,
+  ) {
+    const bakeryId = this.requireBakeryId(user);
+    return this.prisma.bakery.update({
+      where: { id: bakeryId },
+      data,
+    });
+  }
+
+  async listCategories(user: AuthUser) {
+    const bakeryId = this.requireBakeryId(user);
+    return this.prisma.category.findMany({
+      where: { bakeryId },
+      orderBy: { sortOrder: 'asc' },
+    });
+  }
+
+  async createCategory(
+    user: AuthUser,
+    body: { name: string; slug: string; sortOrder?: number },
+  ) {
+    const bakeryId = this.requireBakeryId(user);
+    return this.prisma.category.create({
+      data: {
+        bakeryId,
+        name: body.name,
+        slug: body.slug,
+        sortOrder: body.sortOrder ?? 0,
+      },
+    });
+  }
+
+  async deleteCategory(user: AuthUser, id: string) {
+    const bakeryId = this.requireBakeryId(user);
+    const cat = await this.prisma.category.findFirst({
+      where: { id, bakeryId },
+    });
+    if (!cat) throw new NotFoundException('Category not found');
+    return this.prisma.category.delete({ where: { id } });
+  }
+
+  async listCakes(user: AuthUser) {
+    const bakeryId = this.requireBakeryId(user);
+    return this.prisma.cake.findMany({
+      where: { bakeryId },
+      include: {
+        category: true,
+        optionGroups: { include: { options: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createCake(
+    user: AuthUser,
+    body: {
+      name: string;
+      slug: string;
+      description?: string;
+      basePrice: number;
+      categoryId?: string;
+      images?: string[];
+      tags?: string[];
+      prepDaysRequired?: number;
+      isAvailable?: boolean;
+    },
+  ) {
+    const bakeryId = this.requireBakeryId(user);
+    return this.prisma.cake.create({
+      data: {
+        bakeryId,
+        name: body.name,
+        slug: body.slug,
+        description: body.description,
+        basePrice: body.basePrice,
+        categoryId: body.categoryId || null,
+        images: body.images ?? [],
+        tags: body.tags ?? [],
+        prepDaysRequired: body.prepDaysRequired ?? 2,
+        isAvailable: body.isAvailable ?? true,
+      },
+      include: { category: true },
+    });
+  }
+
+  async updateCake(
+    user: AuthUser,
+    id: string,
+    body: Partial<{
+      name: string;
+      description: string;
+      basePrice: number;
+      categoryId: string | null;
+      images: string[];
+      tags: string[];
+      prepDaysRequired: number;
+      isAvailable: boolean;
+    }>,
+  ) {
+    const bakeryId = this.requireBakeryId(user);
+    const cake = await this.prisma.cake.findFirst({ where: { id, bakeryId } });
+    if (!cake) throw new NotFoundException('Cake not found');
+    return this.prisma.cake.update({ where: { id }, data: body });
+  }
+
+  async deleteCake(user: AuthUser, id: string) {
+    const bakeryId = this.requireBakeryId(user);
+    const cake = await this.prisma.cake.findFirst({ where: { id, bakeryId } });
+    if (!cake) throw new NotFoundException('Cake not found');
+    return this.prisma.cake.delete({ where: { id } });
+  }
+
+  async listOrders(user: AuthUser, status?: OrderStatus) {
+    const bakeryId = this.requireBakeryId(user);
+    return this.prisma.order.findMany({
+      where: { bakeryId, ...(status ? { status } : {}) },
+      include: {
+        items: { include: { cake: { select: { name: true, slug: true } } } },
+        deposits: { orderBy: { createdAt: 'desc' } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async updateOrderStatus(user: AuthUser, id: string, status: OrderStatus) {
+    const bakeryId = this.requireBakeryId(user);
+    const order = await this.prisma.order.findFirst({ where: { id, bakeryId } });
+    if (!order) throw new NotFoundException('Order not found');
+    return this.prisma.order.update({ where: { id }, data: { status } });
+  }
+
+  async verifyDeposit(
+    user: AuthUser,
+    depositId: string,
+    status: Exclude<DepositStatus, 'PENDING'>,
+  ) {
+    const bakeryId = this.requireBakeryId(user);
+    const deposit = await this.prisma.depositPayment.findFirst({
+      where: { id: depositId, order: { bakeryId } },
+      include: { order: true },
+    });
+    if (!deposit) throw new NotFoundException('Deposit not found');
+
+    const [updated] = await this.prisma.$transaction([
+      this.prisma.depositPayment.update({
+        where: { id: depositId },
+        data: {
+          status,
+          verifiedById: user.id,
+          verifiedAt: new Date(),
+        },
+      }),
+      ...(status === 'VERIFIED' &&
+      (deposit.order.status === 'PENDING' ||
+        deposit.order.status === 'DEPOSIT_SUBMITTED')
+        ? [
+            this.prisma.order.update({
+              where: { id: deposit.orderId },
+              data: { status: 'CONFIRMED' },
+            }),
+          ]
+        : []),
+    ]);
+
+    return updated;
+  }
+
+  async listBlockedDates(user: AuthUser) {
+    const bakeryId = this.requireBakeryId(user);
+    return this.prisma.blockedDate.findMany({
+      where: { bakeryId },
+      orderBy: { date: 'asc' },
+    });
+  }
+
+  async addBlockedDate(
+    user: AuthUser,
+    body: { date: string; reason?: string },
+  ) {
+    const bakeryId = this.requireBakeryId(user);
+    return this.prisma.blockedDate.create({
+      data: {
+        bakeryId,
+        date: new Date(`${body.date}T00:00:00.000Z`),
+        reason: body.reason,
+      },
+    });
+  }
+
+  async removeBlockedDate(user: AuthUser, id: string) {
+    const bakeryId = this.requireBakeryId(user);
+    const blocked = await this.prisma.blockedDate.findFirst({
+      where: { id, bakeryId },
+    });
+    if (!blocked) throw new NotFoundException('Blocked date not found');
+    return this.prisma.blockedDate.delete({ where: { id } });
+  }
+}

@@ -1,0 +1,139 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import type { DepositStatus, OrderStatus } from '@cakehub/shared';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
+import { AdminService } from './admin.service';
+
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('BAKERY_OWNER', 'BAKERY_STAFF', 'SUPER_ADMIN')
+@Controller('admin')
+export class AdminController {
+  constructor(private readonly adminService: AdminService) {}
+
+  @Get('overview')
+  getOverview(@CurrentUser() user: AuthUser) {
+    return this.adminService.getOverview(user);
+  }
+
+  @Get('bakery')
+  getBakery(@CurrentUser() user: AuthUser) {
+    return this.adminService.getBakery(user);
+  }
+
+  @Patch('bakery')
+  updateBakery(@CurrentUser() user: AuthUser, @Body() body: Record<string, unknown>) {
+    return this.adminService.updateBakery(user, body);
+  }
+
+  @Get('categories')
+  listCategories(@CurrentUser() user: AuthUser) {
+    return this.adminService.listCategories(user);
+  }
+
+  @Post('categories')
+  createCategory(
+    @CurrentUser() user: AuthUser,
+    @Body() body: { name: string; slug: string; sortOrder?: number },
+  ) {
+    return this.adminService.createCategory(user, body);
+  }
+
+  @Delete('categories/:id')
+  deleteCategory(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.adminService.deleteCategory(user, id);
+  }
+
+  @Get('cakes')
+  listCakes(@CurrentUser() user: AuthUser) {
+    return this.adminService.listCakes(user);
+  }
+
+  @Post('cakes')
+  createCake(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      name: string;
+      slug: string;
+      description?: string;
+      basePrice: number;
+      categoryId?: string;
+      images?: string[];
+      tags?: string[];
+      prepDaysRequired?: number;
+      isAvailable?: boolean;
+    },
+  ) {
+    return this.adminService.createCake(user, body);
+  }
+
+  @Patch('cakes/:id')
+  updateCake(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.adminService.updateCake(user, id, body);
+  }
+
+  @Delete('cakes/:id')
+  deleteCake(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.adminService.deleteCake(user, id);
+  }
+
+  @Get('orders')
+  listOrders(
+    @CurrentUser() user: AuthUser,
+    @Query('status') status?: OrderStatus,
+  ) {
+    return this.adminService.listOrders(user, status);
+  }
+
+  @Patch('orders/:id/status')
+  updateOrderStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body('status') status: OrderStatus,
+  ) {
+    return this.adminService.updateOrderStatus(user, id, status);
+  }
+
+  @Patch('deposits/:id/verify')
+  verifyDeposit(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body('status') status: Exclude<DepositStatus, 'PENDING'>,
+  ) {
+    return this.adminService.verifyDeposit(user, id, status);
+  }
+
+  @Get('blocked-dates')
+  listBlockedDates(@CurrentUser() user: AuthUser) {
+    return this.adminService.listBlockedDates(user);
+  }
+
+  @Post('blocked-dates')
+  addBlockedDate(
+    @CurrentUser() user: AuthUser,
+    @Body() body: { date: string; reason?: string },
+  ) {
+    return this.adminService.addBlockedDate(user, body);
+  }
+
+  @Delete('blocked-dates/:id')
+  removeBlockedDate(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.adminService.removeBlockedDate(user, id);
+  }
+}

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cakehub-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cakehub
+      POSTGRES_PASSWORD: cakehub_dev_password
+      POSTGRES_DB: cakehub
+    ports:
+      - "55432:5432"
+    volumes:
+      - cakehub_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cakehub -d cakehub"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  cakehub_pgdata:

@@ -1,0 +1,898 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { formatETB, ORDER_STATUSES, type OrderStatus } from '@cakehub/shared';
+import {
+  Cake,
+  CalendarOff,
+  Check,
+  ExternalLink,
+  LogOut,
+  Plus,
+  Settings,
+  ShoppingBag,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import { useEffect, useState } from 'react';
+import { apiFetch, uploadFile } from '~/lib/api';
+
+export const Route = createFileRoute('/admin')({
+  component: AdminPage,
+});
+
+interface AuthSession {
+  accessToken: string;
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+    bakery: { id: string; name: string; slug: string } | null;
+  };
+}
+
+function AdminPage() {
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<AuthSession['user'] | null>(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem('cakehub_token');
+    if (saved) {
+      setToken(saved);
+      apiFetch<AuthSession['user']>('/auth/me', { token: saved })
+        .then(setUser)
+        .catch(() => {
+          localStorage.removeItem('cakehub_token');
+          setToken(null);
+        });
+    }
+  }, []);
+
+  if (!token || !user) {
+    return (
+      <AuthScreen
+        onAuthenticated={(session) => {
+          localStorage.setItem('cakehub_token', session.accessToken);
+          setToken(session.accessToken);
+          setUser(session.user);
+        }}
+      />
+    );
+  }
+
+  return (
+    <AdminDashboard
+      token={token}
+      user={user}
+      onLogout={() => {
+        localStorage.removeItem('cakehub_token');
+        setToken(null);
+        setUser(null);
+      }}
+    />
+  );
+}
+
+function AuthScreen({
+  onAuthenticated,
+}: {
+  onAuthenticated: (s: AuthSession) => void;
+}) {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [email, setEmail] = useState('owner@sweetaddis.et');
+  const [password, setPassword] = useState('Bakery123!');
+  const [bakeryName, setBakeryName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [phone, setPhone] = useState('+2519');
+  const [ownerName, setOwnerName] = useState('');
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      mode === 'login'
+        ? apiFetch<AuthSession>('/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password }),
+          })
+        : apiFetch<AuthSession>('/auth/register-bakery', {
+            method: 'POST',
+            body: JSON.stringify({
+              bakeryName,
+              slug,
+              phone,
+              ownerName,
+              email,
+              password,
+              city: 'Addis Ababa',
+            }),
+          }),
+    onSuccess: onAuthenticated,
+  });
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl border border-amber-100 shadow-sm max-w-md w-full p-6">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2 font-bold text-xl text-amber-900">
+            <Cake className="w-6 h-6 text-amber-700" />
+            <span>Bakery Admin</span>
+          </div>
+          <Link to="/" className="text-xs text-stone-500 hover:underline">
+            Home
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 mb-5 bg-stone-100 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setMode('login')}
+            className={`py-2 rounded-lg text-sm font-semibold ${
+              mode === 'login' ? 'bg-white shadow-sm text-stone-900' : 'text-stone-600'
+            }`}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('register')}
+            className={`py-2 rounded-lg text-sm font-semibold ${
+              mode === 'register' ? 'bg-white shadow-sm text-stone-900' : 'text-stone-600'
+            }`}
+          >
+            Register Bakery
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            mutation.mutate();
+          }}
+          className="space-y-3"
+        >
+          {mode === 'register' && (
+            <>
+              <input
+                type="text"
+                required
+                placeholder="Bakery Name"
+                value={bakeryName}
+                onChange={(e) => {
+                  setBakeryName(e.target.value);
+                  setSlug(
+                    e.target.value
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, '-')
+                      .replace(/(^-|-$)/g, ''),
+                  );
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Storefront Slug (e.g. my-bakery)"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Owner Full Name"
+                value={ownerName}
+                onChange={(e) => setOwnerName(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+              />
+              <input
+                type="tel"
+                required
+                placeholder="Phone (+2519...)"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+              />
+            </>
+          )}
+
+          <input
+            type="email"
+            required
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+          />
+          <input
+            type="password"
+            required
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+          />
+
+          {mutation.error && (
+            <p className="text-xs text-red-600">{mutation.error.message}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={mutation.isPending}
+            className="w-full py-2.5 rounded-xl bg-amber-700 text-white text-sm font-semibold hover:bg-amber-800"
+          >
+            {mutation.isPending
+              ? 'Please wait...'
+              : mode === 'login'
+                ? 'Sign In'
+                : 'Create Bakery Storefront'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function AdminDashboard({
+  token,
+  user,
+  onLogout,
+}: {
+  token: string;
+  user: AuthSession['user'];
+  onLogout: () => void;
+}) {
+  const qc = useQueryClient();
+  const [tab, setTab] = useState<'orders' | 'catalogue' | 'calendar' | 'settings'>('orders');
+
+  const { data: overview } = useQuery({
+    queryKey: ['admin-overview'],
+    queryFn: () =>
+      apiFetch<{
+        totalOrders: number;
+        pendingOrders: number;
+        pendingDeposits: number;
+        totalCakes: number;
+      }>('/admin/overview', { token }),
+  });
+
+  const { data: orders = [] } = useQuery({
+    queryKey: ['admin-orders'],
+    queryFn: () =>
+      apiFetch<
+        Array<{
+          id: string;
+          orderNumber: string;
+          customerName: string;
+          customerPhone: string;
+          fulfillmentType: string;
+          eventDate: string;
+          status: OrderStatus;
+          totalAmount: string | number;
+          depositRequired: string | number;
+          items: Array<{ id: string; quantity: number; cake: { name: string } }>;
+          deposits: Array<{
+            id: string;
+            amount: string | number;
+            method: string;
+            referenceCode: string | null;
+            receiptImageUrl: string | null;
+            status: string;
+          }>;
+        }>
+      >('/admin/orders', { token }),
+  });
+
+  const { data: cakes = [] } = useQuery({
+    queryKey: ['admin-cakes'],
+    queryFn: () =>
+      apiFetch<
+        Array<{
+          id: string;
+          name: string;
+          slug: string;
+          basePrice: string | number;
+          isAvailable: boolean;
+          category: { name: string } | null;
+        }>
+      >('/admin/cakes', { token }),
+  });
+
+  const { data: categories = [] } = useQuery({
+    queryKey: ['admin-categories'],
+    queryFn: () =>
+      apiFetch<Array<{ id: string; name: string; slug: string }>>(
+        '/admin/categories',
+        { token },
+      ),
+  });
+
+  const { data: blockedDates = [] } = useQuery({
+    queryKey: ['admin-blocked-dates'],
+    queryFn: () =>
+      apiFetch<Array<{ id: string; date: string; reason: string | null }>>(
+        '/admin/blocked-dates',
+        { token },
+      ),
+  });
+
+  const { data: bakery } = useQuery({
+    queryKey: ['admin-bakery'],
+    queryFn: () =>
+      apiFetch<{
+        id: string;
+        name: string;
+        slug: string;
+        phone: string;
+        whatsappNumber: string | null;
+        telegramUsername: string | null;
+        depositPercentage: number;
+        paymentInstructions: string | null;
+        dailyOrderLimit: number;
+      }>('/admin/bakery', { token }),
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: OrderStatus }) =>
+      apiFetch(`/admin/orders/${id}/status`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({ status }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-orders'] });
+      qc.invalidateQueries({ queryKey: ['admin-overview'] });
+    },
+  });
+
+  const verifyDepositMutation = useMutation({
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: 'VERIFIED' | 'REJECTED';
+    }) =>
+      apiFetch(`/admin/deposits/${id}/verify`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({ status }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-orders'] });
+      qc.invalidateQueries({ queryKey: ['admin-overview'] });
+    },
+  });
+
+  const [newCakeName, setNewCakeName] = useState('');
+  const [newCakePrice, setNewCakePrice] = useState('');
+  const [newCakeCategory, setNewCakeCategory] = useState('');
+  const [newCakeImage, setNewCakeImage] = useState('');
+
+  const addCakeMutation = useMutation({
+    mutationFn: () =>
+      apiFetch('/admin/cakes', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({
+          name: newCakeName,
+          slug: `${newCakeName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/(^-|-$)/g, '')}-${Date.now().toString().slice(-4)}`,
+          basePrice: Number(newCakePrice),
+          categoryId: newCakeCategory || undefined,
+          images: newCakeImage ? [newCakeImage] : [],
+        }),
+      }),
+    onSuccess: () => {
+      setNewCakeName('');
+      setNewCakePrice('');
+      setNewCakeImage('');
+      qc.invalidateQueries({ queryKey: ['admin-cakes'] });
+      qc.invalidateQueries({ queryKey: ['admin-overview'] });
+    },
+  });
+
+  const deleteCakeMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/admin/cakes/${id}`, { method: 'DELETE', token }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-cakes'] });
+      qc.invalidateQueries({ queryKey: ['admin-overview'] });
+    },
+  });
+
+  const [blockDate, setBlockDate] = useState('');
+  const [blockReason, setBlockReason] = useState('');
+  const addBlockedMutation = useMutation({
+    mutationFn: () =>
+      apiFetch('/admin/blocked-dates', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({ date: blockDate, reason: blockReason || undefined }),
+      }),
+    onSuccess: () => {
+      setBlockDate('');
+      setBlockReason('');
+      qc.invalidateQueries({ queryKey: ['admin-blocked-dates'] });
+    },
+  });
+
+  const removeBlockedMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/admin/blocked-dates/${id}`, { method: 'DELETE', token }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-blocked-dates'] }),
+  });
+
+  const [paymentInstructions, setPaymentInstructions] = useState('');
+  const [dailyLimit, setDailyLimit] = useState('');
+  useEffect(() => {
+    if (bakery) {
+      setPaymentInstructions(bakery.paymentInstructions ?? '');
+      setDailyLimit(String(bakery.dailyOrderLimit));
+    }
+  }, [bakery]);
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: () =>
+      apiFetch('/admin/bakery', {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({
+          paymentInstructions,
+          dailyOrderLimit: Number(dailyLimit) || 15,
+        }),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-bakery'] }),
+  });
+
+  const storefrontUrl =
+    typeof window !== 'undefined' && user.bakery
+      ? `${window.location.origin}/b/${user.bakery.slug}`
+      : '';
+
+  return (
+    <div className="min-h-screen pb-16">
+      <header className="bg-white border-b border-amber-100 sticky top-0 z-20">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Cake className="w-6 h-6 text-amber-700" />
+            <div>
+              <h1 className="font-bold text-stone-900 leading-tight">
+                {user.bakery?.name ?? 'CakeHub Admin'}
+              </h1>
+              <span className="text-xs text-stone-500">{user.email}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            {user.bakery && (
+              <Link
+                to="/b/$slug"
+                params={{ slug: user.bakery.slug }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                View Storefront
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={onLogout}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 mt-6 space-y-6">
+        {overview && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <StatCard label="Total Orders" value={overview.totalOrders} />
+            <StatCard label="Pending Orders" value={overview.pendingOrders} />
+            <StatCard
+              label="Pending Deposits"
+              value={overview.pendingDeposits}
+            />
+            <StatCard label="Catalogue Cakes" value={overview.totalCakes} />
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2 border-b border-stone-200 pb-3">
+          <TabButton
+            active={tab === 'orders'}
+            onClick={() => setTab('orders')}
+            icon={<ShoppingBag className="w-4 h-4" />}
+            label="Orders & Deposits"
+          />
+          <TabButton
+            active={tab === 'catalogue'}
+            onClick={() => setTab('catalogue')}
+            icon={<Cake className="w-4 h-4" />}
+            label="Catalogue"
+          />
+          <TabButton
+            active={tab === 'calendar'}
+            onClick={() => setTab('calendar')}
+            icon={<CalendarOff className="w-4 h-4" />}
+            label="Blocked Dates"
+          />
+          <TabButton
+            active={tab === 'settings'}
+            onClick={() => setTab('settings')}
+            icon={<Settings className="w-4 h-4" />}
+            label="Settings & QR"
+          />
+        </div>
+
+        {tab === 'orders' && (
+          <div className="space-y-4">
+            {orders.length === 0 ? (
+              <p className="text-sm text-stone-500 bg-white p-8 rounded-2xl border border-stone-200 text-center">
+                No orders yet.
+              </p>
+            ) : (
+              orders.map((order) => (
+                <div
+                  key={order.id}
+                  className="bg-white rounded-2xl border border-stone-200 p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <span className="font-bold text-stone-900">
+                        {order.orderNumber}
+                      </span>
+                      <span className="text-xs text-stone-500 ml-2">
+                        {order.customerName} ({order.customerPhone}) •{' '}
+                        {order.eventDate.slice(0, 10)} ({order.fulfillmentType})
+                      </span>
+                    </div>
+                    <select
+                      value={order.status}
+                      onChange={(e) =>
+                        statusMutation.mutate({
+                          id: order.id,
+                          status: e.target.value as OrderStatus,
+                        })
+                      }
+                      className="px-3 py-1.5 rounded-lg border border-stone-300 text-xs font-semibold bg-white"
+                    >
+                      {ORDER_STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="text-xs text-stone-600">
+                    {order.items
+                      .map((i) => `${i.quantity}x ${i.cake.name}`)
+                      .join(', ')}{' '}
+                    — Total: <strong>{formatETB(order.totalAmount)}</strong>{' '}
+                    (Deposit: {formatETB(order.depositRequired)})
+                  </div>
+
+                  {order.deposits.length > 0 && (
+                    <div className="border-t border-stone-100 pt-2 space-y-2">
+                      {order.deposits.map((dep) => (
+                        <div
+                          key={dep.id}
+                          className="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 px-3 py-2 rounded-xl text-xs"
+                        >
+                          <div>
+                            <strong>{dep.method}</strong> •{' '}
+                            {formatETB(dep.amount)}{' '}
+                            {dep.referenceCode && `• Ref: ${dep.referenceCode}`}{' '}
+                            <span className="ml-1 font-semibold">
+                              [{dep.status}]
+                            </span>
+                          </div>
+                          {dep.status === 'PENDING' && (
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  verifyDepositMutation.mutate({
+                                    id: dep.id,
+                                    status: 'VERIFIED',
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                Verify
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  verifyDepositMutation.mutate({
+                                    id: dep.id,
+                                    status: 'REJECTED',
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600 text-white font-semibold"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                Reject
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === 'catalogue' && (
+          <div className="space-y-6">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                addCakeMutation.mutate();
+              }}
+              className="bg-white rounded-2xl border border-stone-200 p-4 grid sm:grid-cols-5 gap-3 items-end"
+            >
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Cake Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newCakeName}
+                  onChange={(e) => setNewCakeName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Base Price (ETB)
+                </label>
+                <input
+                  type="number"
+                  required
+                  value={newCakePrice}
+                  onChange={(e) => setNewCakePrice(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Category
+                </label>
+                <select
+                  value={newCakeCategory}
+                  onChange={(e) => setNewCakeCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                >
+                  <option value="">Uncategorized</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Photo
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const { url } = await uploadFile(file);
+                    setNewCakeImage(url);
+                  }}
+                  className="text-xs w-full"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={addCakeMutation.isPending}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-700 text-white text-sm font-semibold hover:bg-amber-800"
+              >
+                <Plus className="w-4 h-4" />
+                Add Cake
+              </button>
+            </form>
+
+            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {cakes.map((cake) => (
+                <div
+                  key={cake.id}
+                  className="bg-white rounded-2xl border border-stone-200 p-4 flex items-center justify-between"
+                >
+                  <div>
+                    <h3 className="font-bold text-stone-900">{cake.name}</h3>
+                    <p className="text-xs text-stone-500">
+                      {cake.category?.name ?? 'General'} •{' '}
+                      {formatETB(cake.basePrice)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deleteCakeMutation.mutate(cake.id)}
+                    className="p-2 text-stone-400 hover:text-red-600"
+                    title="Delete cake"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === 'calendar' && (
+          <div className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4">
+            <h2 className="font-bold text-stone-900">Block Unavailable Dates</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                addBlockedMutation.mutate();
+              }}
+              className="flex flex-wrap gap-3"
+            >
+              <input
+                type="date"
+                required
+                value={blockDate}
+                onChange={(e) => setBlockDate(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-stone-200 text-sm"
+              />
+              <input
+                type="text"
+                value={blockReason}
+                onChange={(e) => setBlockReason(e.target.value)}
+                placeholder="Reason (e.g. Holiday)"
+                className="px-3 py-2 rounded-xl border border-stone-200 text-sm flex-1"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-amber-700 text-white text-sm font-semibold"
+              >
+                Block Date
+              </button>
+            </form>
+
+            <div className="divide-y divide-stone-100">
+              {blockedDates.map((b) => (
+                <div
+                  key={b.id}
+                  className="py-2.5 flex items-center justify-between text-sm"
+                >
+                  <span>
+                    <strong>{b.date.slice(0, 10)}</strong>
+                    {b.reason ? ` — ${b.reason}` : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeBlockedMutation.mutate(b.id)}
+                    className="text-red-600 text-xs font-semibold hover:underline"
+                  >
+                    Unblock
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === 'settings' && (
+          <div className="grid md:grid-cols-2 gap-6">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateSettingsMutation.mutate();
+              }}
+              className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4"
+            >
+              <h2 className="font-bold text-stone-900">Storefront Settings</h2>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Daily Order Capacity Limit
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={dailyLimit}
+                  onChange={(e) => setDailyLimit(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Deposit Payment Instructions (CBE, Telebirr, etc.)
+                </label>
+                <textarea
+                  rows={3}
+                  value={paymentInstructions}
+                  onChange={(e) => setPaymentInstructions(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-amber-700 text-white text-sm font-semibold"
+              >
+                Save Settings
+              </button>
+              {updateSettingsMutation.isSuccess && (
+                <p className="text-xs text-emerald-700 font-medium">
+                  Settings saved!
+                </p>
+              )}
+            </form>
+
+            {storefrontUrl && (
+              <div className="bg-white rounded-2xl border border-stone-200 p-6 flex flex-col items-center justify-center text-center">
+                <h2 className="font-bold text-stone-900">
+                  Your Storefront QR Code
+                </h2>
+                <p className="text-xs text-stone-500 mt-1 mb-4">
+                  Print or share this QR code so customers can browse your
+                  catalogue directly.
+                </p>
+                <div className="p-4 border border-stone-200 rounded-xl bg-white">
+                  <QRCodeSVG value={storefrontUrl} size={180} />
+                </div>
+                <p className="text-xs text-stone-500 mt-3 break-all">
+                  {storefrontUrl}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function StatCard({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="bg-white rounded-2xl border border-amber-100 p-4">
+      <span className="text-xs text-stone-500 block">{label}</span>
+      <span className="text-2xl font-extrabold text-stone-900 mt-1 block">
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function TabButton({
+  active,
+  onClick,
+  icon,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition ${
+        active
+          ? 'bg-amber-700 text-white'
+          : 'bg-white border border-stone-200 text-stone-700 hover:bg-amber-50'
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}

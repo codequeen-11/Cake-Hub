@@ -168,6 +168,55 @@ export class AdminService {
     return this.prisma.cake.delete({ where: { id } });
   }
 
+  async replaceCakeOptionGroups(
+    user: AuthUser,
+    cakeId: string,
+    groups: Array<{
+      name: string;
+      isRequired?: boolean;
+      options: Array<{ label: string; priceDelta: number }>;
+    }>,
+  ) {
+    const bakeryId = this.requireBakeryId(user);
+    const cake = await this.prisma.cake.findFirst({
+      where: { id: cakeId, bakeryId },
+    });
+    if (!cake) throw new NotFoundException('Cake not found');
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.cakeOptionGroup.deleteMany({ where: { cakeId } });
+      for (let gi = 0; gi < groups.length; gi++) {
+        const group = groups[gi];
+        await tx.cakeOptionGroup.create({
+          data: {
+            cakeId,
+            name: group.name,
+            isRequired: group.isRequired ?? true,
+            sortOrder: gi,
+            options: {
+              create: group.options.map((opt, oi) => ({
+                label: opt.label,
+                priceDelta: opt.priceDelta,
+                sortOrder: oi,
+              })),
+            },
+          },
+        });
+      }
+    });
+
+    return this.prisma.cake.findUnique({
+      where: { id: cakeId },
+      include: {
+        category: true,
+        optionGroups: {
+          orderBy: { sortOrder: 'asc' },
+          include: { options: { orderBy: { sortOrder: 'asc' } } },
+        },
+      },
+    });
+  }
+
   async listOrders(user: AuthUser, status?: OrderStatus) {
     const bakeryId = this.requireBakeryId(user);
     return this.prisma.order.findMany({

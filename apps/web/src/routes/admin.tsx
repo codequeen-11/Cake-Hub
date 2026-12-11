@@ -10,6 +10,7 @@ import {
   Plus,
   Settings,
   ShoppingBag,
+  SlidersHorizontal,
   Trash2,
   X,
 } from 'lucide-react';
@@ -283,19 +284,24 @@ function AdminDashboard({
       >('/admin/orders', { token }),
   });
 
+  interface AdminCake {
+    id: string;
+    name: string;
+    slug: string;
+    basePrice: string | number;
+    isAvailable: boolean;
+    category: { name: string } | null;
+    optionGroups: Array<{
+      id: string;
+      name: string;
+      isRequired: boolean;
+      options: Array<{ id: string; label: string; priceDelta: string | number }>;
+    }>;
+  }
+
   const { data: cakes = [] } = useQuery({
     queryKey: ['admin-cakes'],
-    queryFn: () =>
-      apiFetch<
-        Array<{
-          id: string;
-          name: string;
-          slug: string;
-          basePrice: string | number;
-          isAvailable: boolean;
-          category: { name: string } | null;
-        }>
-      >('/admin/cakes', { token }),
+    queryFn: () => apiFetch<AdminCake[]>('/admin/cakes', { token }),
   });
 
   const { data: categories = [] } = useQuery({
@@ -402,6 +408,56 @@ function AdminDashboard({
       qc.invalidateQueries({ queryKey: ['admin-overview'] });
     },
   });
+
+  const toggleCakeMutation = useMutation({
+    mutationFn: ({ id, isAvailable }: { id: string; isAvailable: boolean }) =>
+      apiFetch(`/admin/cakes/${id}`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({ isAvailable }),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-cakes'] }),
+  });
+
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const addCategoryMutation = useMutation({
+    mutationFn: () =>
+      apiFetch('/admin/categories', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({
+          name: newCategoryName,
+          slug: newCategoryName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/(^-|-$)/g, ''),
+          sortOrder: categories.length + 1,
+        }),
+      }),
+    onSuccess: () => {
+      setNewCategoryName('');
+      qc.invalidateQueries({ queryKey: ['admin-categories'] });
+    },
+  });
+
+  const deleteCategoryMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/admin/categories/${id}`, { method: 'DELETE', token }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-categories'] });
+      qc.invalidateQueries({ queryKey: ['admin-cakes'] });
+    },
+  });
+
+  const [editingOptionsCake, setEditingOptionsCake] = useState<{
+    id: string;
+    name: string;
+    optionGroups: Array<{
+      name: string;
+      isRequired: boolean;
+      options: Array<{ label: string; priceDelta: number }>;
+    }>;
+  } | null>(null);
 
   const [blockDate, setBlockDate] = useState('');
   const [blockReason, setBlockReason] = useState('');
@@ -633,15 +689,72 @@ function AdminDashboard({
 
         {tab === 'catalogue' && (
           <div className="space-y-6">
+            <div className="bg-white rounded-2xl border border-latte p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display font-bold text-espresso">
+                  Categories
+                </h2>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newCategoryName.trim()) return;
+                    addCategoryMutation.mutate();
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    type="text"
+                    required
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    placeholder="New category (e.g. Cupcakes)"
+                    className="px-3 py-1.5 rounded-full border border-latte text-xs bg-cream"
+                  />
+                  <button
+                    type="submit"
+                    disabled={addCategoryMutation.isPending}
+                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-espresso text-cream text-xs font-semibold hover:bg-mocha"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add
+                  </button>
+                </form>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {categories.length === 0 ? (
+                  <span className="text-xs text-mocha">
+                    No categories yet. Add one above.
+                  </span>
+                ) : (
+                  categories.map((cat) => (
+                    <span
+                      key={cat.id}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-latte/50 border border-latte text-xs font-medium text-espresso"
+                    >
+                      {cat.name}
+                      <button
+                        type="button"
+                        onClick={() => deleteCategoryMutation.mutate(cat.id)}
+                        className="text-mocha hover:text-red-700"
+                        title="Delete category"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 addCakeMutation.mutate();
               }}
-              className="bg-white rounded-2xl border border-stone-200 p-4 grid sm:grid-cols-5 gap-3 items-end"
+              className="bg-white rounded-2xl border border-latte p-4 grid sm:grid-cols-5 gap-3 items-end"
             >
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label className="block text-xs font-semibold text-mocha mb-1">
                   Cake Name
                 </label>
                 <input
@@ -649,11 +762,11 @@ function AdminDashboard({
                   required
                   value={newCakeName}
                   onChange={(e) => setNewCakeName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label className="block text-xs font-semibold text-mocha mb-1">
                   Base Price (ETB)
                 </label>
                 <input
@@ -661,17 +774,17 @@ function AdminDashboard({
                   required
                   value={newCakePrice}
                   onChange={(e) => setNewCakePrice(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label className="block text-xs font-semibold text-mocha mb-1">
                   Category
                 </label>
                 <select
                   value={newCakeCategory}
                   onChange={(e) => setNewCakeCategory(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
                 >
                   <option value="">Uncategorized</option>
                   {categories.map((c) => (
@@ -682,7 +795,7 @@ function AdminDashboard({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label className="block text-xs font-semibold text-mocha mb-1">
                   Photo
                 </label>
                 <input
@@ -700,7 +813,7 @@ function AdminDashboard({
               <button
                 type="submit"
                 disabled={addCakeMutation.isPending}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-700 text-white text-sm font-semibold hover:bg-amber-800"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-espresso text-cream text-sm font-semibold hover:bg-mocha"
               >
                 <Plus className="w-4 h-4" />
                 Add Cake
@@ -711,23 +824,67 @@ function AdminDashboard({
               {cakes.map((cake) => (
                 <div
                   key={cake.id}
-                  className="bg-white rounded-2xl border border-stone-200 p-4 flex items-center justify-between"
+                  className="bg-white rounded-2xl border border-latte p-4 flex flex-col justify-between gap-3"
                 >
-                  <div>
-                    <h3 className="font-bold text-stone-900">{cake.name}</h3>
-                    <p className="text-xs text-stone-500">
-                      {cake.category?.name ?? 'General'} •{' '}
-                      {formatETB(cake.basePrice)}
-                    </p>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display font-bold text-espresso">
+                        {cake.name}
+                      </h3>
+                      <p className="text-xs text-mocha">
+                        {cake.category?.name ?? 'General'} •{' '}
+                        {formatETB(cake.basePrice)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleCakeMutation.mutate({
+                          id: cake.id,
+                          isAvailable: !cake.isAvailable,
+                        })
+                      }
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                        cake.isAvailable
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-stone-200 text-stone-600'
+                      }`}
+                    >
+                      {cake.isAvailable ? 'Available' : 'Hidden'}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteCakeMutation.mutate(cake.id)}
-                    className="p-2 text-stone-400 hover:text-red-600"
-                    title="Delete cake"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-latte/60">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingOptionsCake({
+                          id: cake.id,
+                          name: cake.name,
+                          optionGroups: cake.optionGroups.map((g) => ({
+                            name: g.name,
+                            isRequired: g.isRequired,
+                            options: g.options.map((o) => ({
+                              label: o.label,
+                              priceDelta: Number(o.priceDelta),
+                            })),
+                          })),
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-latte/50 text-espresso text-xs font-semibold hover:bg-latte"
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      Options ({cake.optionGroups.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteCakeMutation.mutate(cake.id)}
+                      className="p-2 text-mocha/60 hover:text-red-700"
+                      title="Delete cake"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -855,6 +1012,214 @@ function AdminDashboard({
           </div>
         )}
       </main>
+
+      {editingOptionsCake && (
+        <OptionGroupsModal
+          token={token}
+          cake={editingOptionsCake}
+          onClose={() => setEditingOptionsCake(null)}
+          onSaved={() => {
+            setEditingOptionsCake(null);
+            qc.invalidateQueries({ queryKey: ['admin-cakes'] });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function OptionGroupsModal({
+  token,
+  cake,
+  onClose,
+  onSaved,
+}: {
+  token: string;
+  cake: {
+    id: string;
+    name: string;
+    optionGroups: Array<{
+      name: string;
+      isRequired: boolean;
+      options: Array<{ label: string; priceDelta: number }>;
+    }>;
+  };
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [groups, setGroups] = useState(
+    cake.optionGroups.length > 0
+      ? cake.optionGroups
+      : [
+          {
+            name: 'Size / Weight',
+            isRequired: true,
+            options: [{ label: '1 Kg', priceDelta: 0 }],
+          },
+        ],
+  );
+
+  const saveMutation = useMutation({
+    mutationFn: () =>
+      apiFetch(`/admin/cakes/${cake.id}/option-groups`, {
+        method: 'PUT',
+        token,
+        body: JSON.stringify({ optionGroups: groups }),
+      }),
+    onSuccess: onSaved,
+  });
+
+  return (
+    <div className="fixed inset-0 z-50 bg-espresso/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-cream rounded-3xl border border-latte max-w-xl w-full p-6 relative my-8 max-h-[90vh] overflow-y-auto space-y-4">
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-4 top-4 text-mocha hover:text-espresso"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        <div>
+          <h3 className="font-display text-xl font-bold text-espresso">
+            Customization Options — {cake.name}
+          </h3>
+          <p className="text-xs text-mocha mt-0.5">
+            Define option groups like Size, Sponge Flavor, or Filling and their
+            price adjustments.
+          </p>
+        </div>
+
+        <div className="space-y-4">
+          {groups.map((group, gi) => (
+            <div
+              key={gi}
+              className="bg-white rounded-2xl border border-latte p-4 space-y-3"
+            >
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={group.name}
+                  onChange={(e) => {
+                    const next = [...groups];
+                    next[gi] = { ...next[gi], name: e.target.value };
+                    setGroups(next);
+                  }}
+                  placeholder="Group Name (e.g. Size)"
+                  className="flex-1 px-3 py-1.5 rounded-xl border border-latte text-sm font-semibold"
+                />
+                <button
+                  type="button"
+                  onClick={() => setGroups(groups.filter((_, i) => i !== gi))}
+                  className="p-1.5 text-mocha/60 hover:text-red-700"
+                  title="Remove group"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {group.options.map((opt, oi) => (
+                  <div key={oi} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={opt.label}
+                      onChange={(e) => {
+                        const next = [...groups];
+                        const opts = [...next[gi].options];
+                        opts[oi] = { ...opts[oi], label: e.target.value };
+                        next[gi] = { ...next[gi], options: opts };
+                        setGroups(next);
+                      }}
+                      placeholder="Option label (e.g. 2 Kg)"
+                      className="flex-1 px-3 py-1.5 rounded-xl border border-latte text-xs"
+                    />
+                    <input
+                      type="number"
+                      value={opt.priceDelta}
+                      onChange={(e) => {
+                        const next = [...groups];
+                        const opts = [...next[gi].options];
+                        opts[oi] = {
+                          ...opts[oi],
+                          priceDelta: Number(e.target.value) || 0,
+                        };
+                        next[gi] = { ...next[gi], options: opts };
+                        setGroups(next);
+                      }}
+                      placeholder="+ ETB"
+                      className="w-28 px-3 py-1.5 rounded-xl border border-latte text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = [...groups];
+                        next[gi] = {
+                          ...next[gi],
+                          options: next[gi].options.filter((_, i) => i !== oi),
+                        };
+                        setGroups(next);
+                      }}
+                      className="text-mocha/60 hover:text-red-700"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = [...groups];
+                    next[gi] = {
+                      ...next[gi],
+                      options: [
+                        ...next[gi].options,
+                        { label: '', priceDelta: 0 },
+                      ],
+                    };
+                    setGroups(next);
+                  }}
+                  className="text-xs font-semibold text-caramel hover:text-espresso"
+                >
+                  + Add Choice
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between pt-2">
+          <button
+            type="button"
+            onClick={() =>
+              setGroups([
+                ...groups,
+                {
+                  name: '',
+                  isRequired: true,
+                  options: [{ label: '', priceDelta: 0 }],
+                },
+              ])
+            }
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-latte bg-white text-espresso text-xs font-semibold hover:bg-latte/40"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add Option Group
+          </button>
+          <button
+            type="button"
+            disabled={saveMutation.isPending}
+            onClick={() => saveMutation.mutate()}
+            className="px-5 py-2 rounded-full bg-espresso text-cream text-xs font-semibold hover:bg-mocha disabled:opacity-50"
+          >
+            {saveMutation.isPending ? 'Saving...' : 'Save Options'}
+          </button>
+        </div>
+
+        {saveMutation.error && (
+          <p className="text-xs text-red-700">{saveMutation.error.message}</p>
+        )}
+      </div>
     </div>
   );
 }

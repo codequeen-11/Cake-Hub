@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -91,6 +92,24 @@ export class AdminController {
   @Delete('cakes/:id')
   deleteCake(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.adminService.deleteCake(user, id);
+  }
+
+  @Put('cakes/:id/option-groups')
+  replaceCakeOptionGroups(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body('optionGroups')
+    optionGroups: Array<{
+      name: string;
+      isRequired?: boolean;
+      options: Array<{ label: string; priceDelta: number }>;
+    }>,
+  ) {
+    return this.adminService.replaceCakeOptionGroups(
+      user,
+      id,
+      optionGroups ?? [],
+    );
   }
 
   @Get('orders')

@@ -91,7 +91,7 @@ function StorefrontPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-stone-500">
+      <div className="min-h-screen flex items-center justify-center bg-cream text-mocha">
         Loading bakery catalogue...
       </div>
     );
@@ -99,16 +99,16 @@ function StorefrontPage() {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
-        <h1 className="text-2xl font-bold text-stone-900">
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-cream text-espresso">
+        <h1 className="font-display text-3xl font-bold">
           Storefront Not Found
         </h1>
-        <p className="mt-2 text-stone-600">
+        <p className="mt-2 text-mocha">
           {error instanceof Error ? error.message : 'Unable to load bakery.'}
         </p>
         <Link
           to="/"
-          className="mt-4 px-4 py-2 bg-amber-700 text-white rounded-lg text-sm font-medium"
+          className="mt-5 px-5 py-2.5 bg-espresso text-cream rounded-full text-sm font-semibold"
         >
           Back to CakeHub
         </Link>
@@ -123,15 +123,15 @@ function StorefrontPage() {
       : `/b/${bakery.slug}`;
 
   return (
-    <div className="min-h-screen pb-16">
-      <header className="bg-white border-b border-amber-100 sticky top-0 z-20">
+    <div className="min-h-screen pb-16 bg-cream text-espresso">
+      <header className="bg-cream/95 backdrop-blur border-b border-latte sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-stone-900">
+            <h1 className="font-display text-2xl md:text-3xl font-bold text-espresso">
               {bakery.name}
             </h1>
-            <p className="text-xs text-stone-500 flex items-center gap-1 mt-0.5">
-              <MapPin className="w-3.5 h-3.5 text-amber-700" />
+            <p className="text-xs text-mocha flex items-center gap-1 mt-0.5">
+              <MapPin className="w-3.5 h-3.5 text-caramel" />
               {bakery.address ? `${bakery.address}, ` : ''}
               {bakery.city}
             </p>
@@ -145,7 +145,7 @@ function StorefrontPage() {
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition"
               >
                 <MessageCircle className="w-4 h-4" />
                 WhatsApp
@@ -156,7 +156,7 @@ function StorefrontPage() {
                 href={buildTelegramLink(bakery.telegramUsername)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800 transition"
               >
                 <Send className="w-4 h-4" />
                 Telegram
@@ -165,15 +165,15 @@ function StorefrontPage() {
             <button
               type="button"
               onClick={() => setShowQrModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-stone-300 bg-white text-stone-700 text-xs font-semibold hover:bg-stone-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-latte bg-white text-espresso text-xs font-semibold hover:bg-latte/40 transition"
             >
-              <QrCode className="w-4 h-4" />
+              <QrCode className="w-4 h-4 text-mocha" />
               Share QR
             </button>
             <Link
               to="/b/$slug/track"
               params={{ slug: bakery.slug }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-100 text-amber-900 text-xs font-semibold hover:bg-amber-200"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-espresso text-cream text-xs font-semibold hover:bg-mocha transition"
             >
               Track Order
             </Link>
@@ -181,22 +181,33 @@ function StorefrontPage() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 mt-6">
-        {bakery.description && (
-          <p className="text-stone-600 text-sm mb-6 max-w-2xl">
-            {bakery.description}
-          </p>
-        )}
+      <main className="max-w-6xl mx-auto px-4 mt-8">
+        <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-latte pb-6">
+          <div>
+            <span className="text-[11px] uppercase tracking-[0.2em] text-caramel font-semibold">
+              Our Collection
+            </span>
+            <h2 className="font-display text-3xl md:text-4xl font-bold text-espresso mt-1">
+              Cakes for Every{' '}
+              <span className="italic text-caramel font-medium">Occasion</span>
+            </h2>
+            {bakery.description && (
+              <p className="text-mocha text-sm mt-2 max-w-2xl">
+                {bakery.description}
+              </p>
+            )}
+          </div>
+        </div>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setSelectedCategory('')}
-              className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
+              className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${
                 selectedCategory === ''
-                  ? 'bg-amber-700 text-white'
-                  : 'bg-white border border-stone-200 text-stone-700 hover:bg-amber-50'
+                  ? 'bg-espresso text-cream'
+                  : 'bg-white border border-latte text-mocha hover:bg-latte/40'
               }`}
             >
               All Cakes
@@ -206,10 +217,10 @@ function StorefrontPage() {
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.slug)}
-                className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition ${
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${
                   selectedCategory === cat.slug
-                    ? 'bg-amber-700 text-white'
-                    : 'bg-white border border-stone-200 text-stone-700 hover:bg-amber-50'
+                    ? 'bg-espresso text-cream'
+                    : 'bg-white border border-latte text-mocha hover:bg-latte/40'
                 }`}
               >
                 {cat.name}
@@ -218,19 +229,19 @@ function StorefrontPage() {
           </div>
 
           <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-mocha/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search cakes..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-600"
+              className="w-full pl-10 pr-4 py-2 rounded-full border border-latte bg-white text-sm text-espresso placeholder:text-mocha/50 focus:outline-none focus:ring-2 focus:ring-caramel"
             />
           </div>
         </div>
 
         {cakes.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-stone-200 p-12 text-center text-stone-500">
+          <div className="bg-white rounded-3xl border border-latte p-12 text-center text-mocha">
             No cakes match your current filter.
           </div>
         ) : (
@@ -238,9 +249,9 @@ function StorefrontPage() {
             {cakes.map((cake) => (
               <div
                 key={cake.id}
-                className="bg-white rounded-2xl border border-amber-100 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
+                className="bg-white rounded-3xl border border-latte overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
               >
-                <div className="aspect-[4/3] bg-amber-50 relative overflow-hidden">
+                <div className="aspect-[4/3] bg-latte/30 relative overflow-hidden">
                   {cake.images[0] ? (
                     <img
                       src={cake.images[0]}
@@ -248,38 +259,38 @@ function StorefrontPage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-amber-300">
+                    <div className="w-full h-full flex items-center justify-center text-caramel/50">
                       <ShoppingBag className="w-12 h-12" />
                     </div>
                   )}
                   {cake.category && (
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/90 text-stone-800 text-xs font-semibold">
+                    <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-cream/95 text-espresso text-xs font-semibold border border-latte">
                       {cake.category.name}
                     </span>
                   )}
                 </div>
-                <div className="p-4 flex-1 flex flex-col">
-                  <h2 className="font-bold text-lg text-stone-900">
+                <div className="p-5 flex-1 flex flex-col">
+                  <h3 className="font-display text-xl font-bold text-espresso">
                     {cake.name}
-                  </h2>
+                  </h3>
                   {cake.description && (
-                    <p className="mt-1 text-sm text-stone-600 line-clamp-2">
+                    <p className="mt-1.5 text-sm text-mocha line-clamp-2">
                       {cake.description}
                     </p>
                   )}
-                  <div className="mt-auto pt-4 flex items-center justify-between">
+                  <div className="mt-auto pt-5 flex items-center justify-between">
                     <div>
-                      <span className="text-xs text-stone-500 block">
+                      <span className="text-[11px] uppercase tracking-wider text-mocha/70 block">
                         Starting from
                       </span>
-                      <span className="font-bold text-amber-800">
+                      <span className="font-bold text-espresso">
                         {formatETB(cake.basePrice)}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setSelectedCake(cake)}
-                      className="px-4 py-2 rounded-xl bg-amber-700 text-white text-sm font-semibold hover:bg-amber-800 transition"
+                      className="px-4 py-2 rounded-full bg-espresso text-cream text-xs font-semibold hover:bg-mocha transition"
                     >
                       Customize &amp; Order
                     </button>
@@ -300,27 +311,27 @@ function StorefrontPage() {
       )}
 
       {showQrModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 text-center relative">
+        <div className="fixed inset-0 z-50 bg-espresso/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-cream rounded-3xl border border-latte max-w-sm w-full p-6 text-center relative">
             <button
               type="button"
               onClick={() => setShowQrModal(false)}
-              className="absolute right-4 top-4 text-stone-400 hover:text-stone-700"
+              className="absolute right-4 top-4 text-mocha hover:text-espresso"
             >
               <X className="w-5 h-5" />
             </button>
-            <h3 className="font-bold text-lg text-stone-900">
+            <h3 className="font-display text-xl font-bold text-espresso">
               {bakery.name} QR Catalogue
             </h3>
-            <p className="text-xs text-stone-500 mt-1">
+            <p className="text-xs text-mocha mt-1">
               Scan to browse cakes and order online
             </p>
             <div className="my-5 flex justify-center">
-              <div className="p-4 bg-white border border-stone-200 rounded-xl">
-                <QRCodeSVG value={storefrontUrl} size={180} />
+              <div className="p-4 bg-white border border-latte rounded-2xl">
+                <QRCodeSVG value={storefrontUrl} size={180} fgColor="#2B1D17" />
               </div>
             </div>
-            <p className="text-xs text-stone-500 break-all">{storefrontUrl}</p>
+            <p className="text-xs text-mocha break-all">{storefrontUrl}</p>
           </div>
         </div>
       )}
@@ -472,12 +483,12 @@ function OrderModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-lg w-full p-6 relative my-8 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-espresso/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-cream rounded-3xl border border-latte max-w-lg w-full p-6 relative my-8 max-h-[90vh] overflow-y-auto">
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 text-stone-400 hover:text-stone-700"
+          className="absolute right-4 top-4 text-mocha hover:text-espresso"
         >
           <X className="w-5 h-5" />
         </button>
@@ -491,15 +502,17 @@ function OrderModal({
             className="space-y-4"
           >
             <div>
-              <h3 className="text-xl font-bold text-stone-900">{cake.name}</h3>
-              <p className="text-xs text-stone-500 mt-0.5">
+              <h3 className="font-display text-2xl font-bold text-espresso">
+                {cake.name}
+              </h3>
+              <p className="text-xs text-mocha mt-0.5">
                 Requires at least {cake.prepDaysRequired} day(s) notice
               </p>
             </div>
 
             {cake.optionGroups.map((group) => (
               <div key={group.id}>
-                <label className="block text-sm font-semibold text-stone-800 mb-1.5">
+                <label className="block text-sm font-semibold text-espresso mb-1.5">
                   {group.name}
                 </label>
                 <div className="grid grid-cols-1 gap-2">
@@ -515,14 +528,14 @@ function OrderModal({
                             [group.id]: opt,
                           }))
                         }
-                        className={`flex items-center justify-between px-3 py-2 rounded-xl border text-sm text-left transition ${
+                        className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-sm text-left transition ${
                           active
-                            ? 'border-amber-700 bg-amber-50 text-amber-950 font-semibold'
-                            : 'border-stone-200 hover:bg-stone-50'
+                            ? 'border-espresso bg-latte/60 text-espresso font-semibold'
+                            : 'border-latte bg-white text-mocha hover:bg-latte/25'
                         }`}
                       >
                         <span>{opt.label}</span>
-                        <span className="text-xs text-stone-600">
+                        <span className="text-xs">
                           {Number(opt.priceDelta) > 0
                             ? `+${formatETB(opt.priceDelta)}`
                             : 'Included'}
@@ -536,7 +549,7 @@ function OrderModal({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label className="block text-xs font-semibold text-mocha mb-1">
                   Quantity
                 </label>
                 <input
@@ -545,35 +558,35 @@ function OrderModal({
                   max={20}
                   value={quantity}
                   onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-latte bg-white text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label className="block text-xs font-semibold text-mocha mb-1">
                   Event / Pickup Date
                 </label>
                 <div className="relative">
-                  <Calendar className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Calendar className="w-4 h-4 text-mocha/60 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="date"
                     min={minDate}
                     required
                     value={eventDate}
                     onChange={(e) => setEventDate(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-200 text-sm"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-latte bg-white text-sm"
                   />
                 </div>
               </div>
             </div>
 
             {dateUnavailableReason && (
-              <p className="text-xs text-red-600 font-medium">
+              <p className="text-xs text-red-700 font-medium">
                 {dateUnavailableReason}
               </p>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-stone-700 mb-1">
+              <label className="block text-xs font-semibold text-mocha mb-1">
                 Custom Message on Cake (optional)
               </label>
               <input
@@ -581,7 +594,7 @@ function OrderModal({
                 value={customText}
                 onChange={(e) => setCustomText(e.target.value)}
                 placeholder="e.g. Happy Birthday Selam!"
-                className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-latte bg-white text-sm"
               />
             </div>
 
@@ -591,8 +604,8 @@ function OrderModal({
                 onClick={() => setFulfillmentType('PICKUP')}
                 className={`py-2 rounded-xl border text-sm font-semibold ${
                   fulfillmentType === 'PICKUP'
-                    ? 'border-amber-700 bg-amber-50 text-amber-900'
-                    : 'border-stone-200 text-stone-600'
+                    ? 'border-espresso bg-espresso text-cream'
+                    : 'border-latte bg-white text-mocha'
                 }`}
               >
                 Bakery Pickup
@@ -602,8 +615,8 @@ function OrderModal({
                 onClick={() => setFulfillmentType('DELIVERY')}
                 className={`py-2 rounded-xl border text-sm font-semibold ${
                   fulfillmentType === 'DELIVERY'
-                    ? 'border-amber-700 bg-amber-50 text-amber-900'
-                    : 'border-stone-200 text-stone-600'
+                    ? 'border-espresso bg-espresso text-cream'
+                    : 'border-latte bg-white text-mocha'
                 }`}
               >
                 Delivery
@@ -612,7 +625,7 @@ function OrderModal({
 
             {fulfillmentType === 'DELIVERY' && (
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label className="block text-xs font-semibold text-mocha mb-1">
                   Delivery Address
                 </label>
                 <input
@@ -621,14 +634,14 @@ function OrderModal({
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
                   placeholder="Subcity, Woreda, Landmark..."
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-latte bg-white text-sm"
                 />
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label className="block text-xs font-semibold text-mocha mb-1">
                   Your Name
                 </label>
                 <input
@@ -636,11 +649,11 @@ function OrderModal({
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-latte bg-white text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label className="block text-xs font-semibold text-mocha mb-1">
                   Phone Number
                 </label>
                 <input
@@ -649,72 +662,72 @@ function OrderModal({
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="+2519..."
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-latte bg-white text-sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-stone-700 mb-1">
+              <label className="block text-xs font-semibold text-mocha mb-1">
                 Additional Notes (optional)
               </label>
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-latte bg-white text-sm"
               />
             </div>
 
-            <div className="bg-amber-50 rounded-xl p-3 flex items-center justify-between text-sm">
+            <div className="bg-latte/50 border border-latte rounded-2xl p-3.5 flex items-center justify-between text-sm">
               <div>
-                <span className="text-stone-600 block">
-                  Total: <strong>{formatETB(totalAmount)}</strong>
+                <span className="text-mocha block">
+                  Total: <strong className="text-espresso">{formatETB(totalAmount)}</strong>
                 </span>
-                <span className="text-xs text-amber-800">
+                <span className="text-xs text-mocha">
                   Required Deposit ({bakery.depositPercentage}%):{' '}
-                  <strong>{formatETB(depositRequired)}</strong>
+                  <strong className="text-espresso">{formatETB(depositRequired)}</strong>
                 </span>
               </div>
               <button
                 type="submit"
                 disabled={orderMutation.isPending || Boolean(dateUnavailableReason)}
-                className="px-5 py-2.5 rounded-xl bg-amber-700 text-white font-semibold hover:bg-amber-800 disabled:opacity-50"
+                className="px-5 py-2.5 rounded-full bg-espresso text-cream font-semibold hover:bg-mocha disabled:opacity-50"
               >
                 {orderMutation.isPending ? 'Placing...' : 'Place Order'}
               </button>
             </div>
 
             {orderMutation.error && (
-              <p className="text-xs text-red-600">
+              <p className="text-xs text-red-700">
                 {orderMutation.error.message}
               </p>
             )}
           </form>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center gap-2 text-emerald-700">
+            <div className="flex items-center gap-2 text-emerald-800">
               <CheckCircle2 className="w-6 h-6" />
-              <h3 className="text-lg font-bold">Order Placed!</h3>
+              <h3 className="font-display text-xl font-bold">Order Placed!</h3>
             </div>
-            <div className="bg-stone-50 rounded-xl p-4 text-sm space-y-1">
+            <div className="bg-white border border-latte rounded-2xl p-4 text-sm space-y-1">
               <p>
                 Order Number:{' '}
-                <strong className="text-stone-900">
+                <strong className="text-espresso">
                   {createdOrder.orderNumber}
                 </strong>
               </p>
               <p>Total: {formatETB(createdOrder.totalAmount)}</p>
               <p>
                 Deposit Required:{' '}
-                <strong className="text-amber-800">
+                <strong className="text-caramel">
                   {formatETB(createdOrder.depositRequired)}
                 </strong>
               </p>
             </div>
 
             {createdOrder.paymentInstructions && (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-950">
+              <div className="bg-latte/50 border border-latte rounded-2xl p-3.5 text-xs text-espresso">
                 <strong className="block mb-1">Payment Instructions:</strong>
                 {createdOrder.paymentInstructions}
               </div>
@@ -726,16 +739,16 @@ function OrderModal({
                   e.preventDefault();
                   depositMutation.mutate();
                 }}
-                className="space-y-3 border-t border-stone-200 pt-4"
+                className="space-y-3 border-t border-latte pt-4"
               >
-                <h4 className="font-semibold text-sm text-stone-900">
+                <h4 className="font-semibold text-sm text-espresso">
                   Submit Deposit Proof
                 </h4>
                 <div className="grid grid-cols-2 gap-3">
                   <select
                     value={depositMethod}
                     onChange={(e) => setDepositMethod(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                    className="px-3 py-2 rounded-xl border border-latte bg-white text-sm"
                   >
                     <option value="Telebirr">Telebirr</option>
                     <option value="CBE">CBE</option>
@@ -747,11 +760,11 @@ function OrderModal({
                     value={depositRef}
                     onChange={(e) => setDepositRef(e.target.value)}
                     placeholder="Transaction Ref #"
-                    className="px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                    className="px-3 py-2 rounded-xl border border-latte bg-white text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-stone-600 mb-1">
+                  <label className="block text-xs text-mocha mb-1">
                     Upload Receipt Screenshot (optional)
                   </label>
                   <input
@@ -769,7 +782,7 @@ function OrderModal({
                 <button
                   type="submit"
                   disabled={depositMutation.isPending}
-                  className="w-full py-2.5 rounded-xl bg-amber-700 text-white text-sm font-semibold hover:bg-amber-800"
+                  className="w-full py-2.5 rounded-full bg-espresso text-cream text-sm font-semibold hover:bg-mocha"
                 >
                   {depositMutation.isPending
                     ? 'Submitting...'
@@ -777,7 +790,7 @@ function OrderModal({
                 </button>
               </form>
             ) : (
-              <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-sm font-medium">
+              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">
                 Deposit proof submitted! The bakery will verify and confirm your
                 order shortly.
               </div>
@@ -792,7 +805,7 @@ function OrderModal({
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex-1 text-center py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
+                  className="flex-1 text-center py-2.5 rounded-full bg-emerald-700 text-white text-xs font-semibold"
                 >
                   Notify on WhatsApp
                 </a>
@@ -800,7 +813,7 @@ function OrderModal({
               <Link
                 to="/b/$slug/track"
                 params={{ slug: bakery.slug }}
-                className="flex-1 text-center py-2 rounded-xl border border-stone-300 text-stone-800 text-xs font-semibold"
+                className="flex-1 text-center py-2.5 rounded-full border border-latte bg-white text-espresso text-xs font-semibold"
               >
                 Track Order
               </Link>

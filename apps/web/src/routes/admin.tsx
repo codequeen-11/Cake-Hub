@@ -111,13 +111,13 @@ function AuthScreen({
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-amber-100 shadow-sm max-w-md w-full p-6">
+      <div className="bg-white rounded-3xl border border-latte shadow-sm max-w-md w-full p-6">
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2 font-bold text-xl text-amber-900">
-            <Cake className="w-6 h-6 text-amber-700" />
+          <div className="flex items-center gap-2 font-display font-bold text-xl text-espresso">
+            <Cake className="w-6 h-6 text-caramel" />
             <span>Bakery Admin</span>
           </div>
-          <Link to="/" className="text-xs text-stone-500 hover:underline">
+          <Link to="/" className="text-xs text-mocha hover:underline">
             Home
           </Link>
         </div>
@@ -219,7 +219,7 @@ function AuthScreen({
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="w-full py-2.5 rounded-xl bg-amber-700 text-white text-sm font-semibold hover:bg-amber-800"
+            className="w-full py-2.5 rounded-full bg-espresso text-cream text-sm font-semibold hover:bg-mocha"
           >
             {mutation.isPending
               ? 'Please wait...'
@@ -453,16 +453,16 @@ function AdminDashboard({
       : '';
 
   return (
-    <div className="min-h-screen pb-16">
-      <header className="bg-white border-b border-amber-100 sticky top-0 z-20">
+    <div className="min-h-screen pb-16 bg-cream text-espresso">
+      <header className="bg-cream/95 backdrop-blur border-b border-latte sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Cake className="w-6 h-6 text-amber-700" />
+            <Cake className="w-6 h-6 text-caramel" />
             <div>
-              <h1 className="font-bold text-stone-900 leading-tight">
+              <h1 className="font-display font-bold text-espresso leading-tight">
                 {user.bakery?.name ?? 'CakeHub Admin'}
               </h1>
-              <span className="text-xs text-stone-500">{user.email}</span>
+              <span className="text-xs text-mocha">{user.email}</span>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -470,7 +470,7 @@ function AdminDashboard({
               <Link
                 to="/b/$slug"
                 params={{ slug: user.bakery.slug }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-latte/60 text-espresso text-xs font-semibold hover:bg-latte"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 View Storefront
@@ -861,9 +861,9 @@ function AdminDashboard({
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-white rounded-2xl border border-amber-100 p-4">
-      <span className="text-xs text-stone-500 block">{label}</span>
-      <span className="text-2xl font-extrabold text-stone-900 mt-1 block">
+    <div className="bg-white rounded-2xl border border-latte p-4">
+      <span className="text-xs text-mocha block">{label}</span>
+      <span className="font-display text-2xl font-bold text-espresso mt-1 block">
         {value}
       </span>
     </div>
@@ -885,10 +885,10 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition ${
+      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition ${
         active
-          ? 'bg-amber-700 text-white'
-          : 'bg-white border border-stone-200 text-stone-700 hover:bg-amber-50'
+          ? 'bg-espresso text-cream'
+          : 'bg-white border border-latte text-mocha hover:bg-latte/40'
       }`}
     >
       {icon}

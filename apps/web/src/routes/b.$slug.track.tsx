@@ -58,19 +58,21 @@ function TrackOrderPage() {
   });
 
   return (
-    <div className="min-h-screen max-w-2xl mx-auto px-4 py-10">
+    <div className="min-h-screen max-w-2xl mx-auto px-4 py-10 text-espresso">
       <Link
         to="/b/$slug"
         params={{ slug }}
-        className="inline-flex items-center gap-1.5 text-sm text-amber-800 font-medium mb-6 hover:underline"
+        className="inline-flex items-center gap-1.5 text-sm text-mocha font-medium mb-6 hover:text-espresso"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Storefront
       </Link>
 
-      <div className="bg-white rounded-2xl border border-amber-100 p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-stone-900">Track Your Order</h1>
-        <p className="text-sm text-stone-600 mt-1">
+      <div className="bg-white rounded-3xl border border-latte p-6 shadow-sm">
+        <h1 className="font-display text-2xl font-bold text-espresso">
+          Track Your Order
+        </h1>
+        <p className="text-sm text-mocha mt-1">
           Enter your order number and phone number to view live preparation
           status.
         </p>
@@ -100,7 +102,7 @@ function TrackOrderPage() {
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-700 text-white text-sm font-semibold hover:bg-amber-800"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-espresso text-cream text-sm font-semibold hover:bg-mocha"
           >
             <Search className="w-4 h-4" />
             Check Status
@@ -126,7 +128,7 @@ function TrackOrderPage() {
                   {data.order.orderNumber}
                 </strong>
               </div>
-              <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
+              <span className="px-3 py-1 rounded-full bg-latte/60 text-espresso text-xs font-bold">
                 {data.order.status.replace(/_/g, ' ')}
               </span>
             </div>
@@ -139,8 +141,8 @@ function TrackOrderPage() {
                     key={st}
                     className={`px-2.5 py-1 rounded-lg text-xs ${
                       active
-                        ? 'bg-amber-700 text-white font-semibold'
-                        : 'bg-stone-100 text-stone-500'
+                        ? 'bg-espresso text-cream font-semibold'
+                        : 'bg-cream text-mocha/70 border border-latte'
                     }`}
                   >
                     {st.replace(/_/g, ' ')}

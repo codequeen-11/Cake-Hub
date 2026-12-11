@@ -48,6 +48,8 @@ export class AdminService {
     data: Partial<{
       name: string;
       description: string;
+      logoUrl: string | null;
+      coverUrl: string | null;
       phone: string;
       whatsappNumber: string;
       telegramUsername: string;

@@ -5,6 +5,8 @@ import {
   Cake,
   CalendarOff,
   Check,
+  Copy,
+  Download,
   ExternalLink,
   LogOut,
   Plus,
@@ -15,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiFetch, uploadFile } from '~/lib/api';
 
 export const Route = createFileRoute('/admin')({
@@ -329,9 +331,14 @@ function AdminDashboard({
         id: string;
         name: string;
         slug: string;
+        description: string | null;
+        logoUrl: string | null;
+        coverUrl: string | null;
         phone: string;
         whatsappNumber: string | null;
         telegramUsername: string | null;
+        address: string | null;
+        city: string;
         depositPercentage: number;
         paymentInstructions: string | null;
         dailyOrderLimit: number;
@@ -481,10 +488,33 @@ function AdminDashboard({
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-blocked-dates'] }),
   });
 
+  const [bakeryName, setBakeryName] = useState('');
+  const [bakeryDescription, setBakeryDescription] = useState('');
+  const [bakeryPhone, setBakeryPhone] = useState('');
+  const [whatsappNumber, setWhatsappNumber] = useState('');
+  const [telegramUsername, setTelegramUsername] = useState('');
+  const [bakeryAddress, setBakeryAddress] = useState('');
+  const [bakeryCity, setBakeryCity] = useState('Addis Ababa');
+  const [depositPercentage, setDepositPercentage] = useState('50');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [coverUrl, setCoverUrl] = useState('');
   const [paymentInstructions, setPaymentInstructions] = useState('');
   const [dailyLimit, setDailyLimit] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
+  const qrContainerRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     if (bakery) {
+      setBakeryName(bakery.name);
+      setBakeryDescription(bakery.description ?? '');
+      setBakeryPhone(bakery.phone);
+      setWhatsappNumber(bakery.whatsappNumber ?? '');
+      setTelegramUsername(bakery.telegramUsername ?? '');
+      setBakeryAddress(bakery.address ?? '');
+      setBakeryCity(bakery.city);
+      setDepositPercentage(String(bakery.depositPercentage));
+      setLogoUrl(bakery.logoUrl ?? '');
+      setCoverUrl(bakery.coverUrl ?? '');
       setPaymentInstructions(bakery.paymentInstructions ?? '');
       setDailyLimit(String(bakery.dailyOrderLimit));
     }
@@ -496,12 +526,86 @@ function AdminDashboard({
         method: 'PATCH',
         token,
         body: JSON.stringify({
-          paymentInstructions,
-          dailyOrderLimit: Number(dailyLimit) || 15,
+          name: bakeryName,
+          description: bakeryDescription || null,
+          phone: bakeryPhone,
+          whatsappNumber: whatsappNumber || null,
+          telegramUsername: telegramUsername || null,
+          address: bakeryAddress || null,
+          city: bakeryCity || 'Addis Ababa',
+          logoUrl: logoUrl || null,
+          coverUrl: coverUrl || null,
+          depositPercentage: Math.min(100, Math.max(0, Number(depositPercentage) || 50)),
+          paymentInstructions: paymentInstructions || null,
+          dailyOrderLimit: Math.max(1, Number(dailyLimit) || 15),
         }),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-bakery'] }),
   });
+
+  function downloadQrPoster() {
+    const svg = qrContainerRef.current?.querySelector('svg');
+    if (!svg || !bakery) return;
+    const svgData = new XMLSerializer().serializeToString(svg);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 820;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Cream background
+      ctx.fillStyle = '#FAF6F0';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Espresso header band
+      ctx.fillStyle = '#2B1D17';
+      ctx.fillRect(0, 0, canvas.width, 165);
+
+      ctx.fillStyle = '#C48A5A';
+      ctx.font = '600 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SCAN TO BROWSE & ORDER', 320, 56);
+
+      ctx.fillStyle = '#FAF6F0';
+      ctx.font = 'bold 36px Georgia, serif';
+      ctx.fillText(bakery.name, 320, 110);
+
+      ctx.fillStyle = '#E7D6C1';
+      ctx.font = '16px sans-serif';
+      ctx.fillText(bakery.city, 320, 142);
+
+      // White QR card
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#E7D6C1';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(130, 215, 380, 380, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.drawImage(img, 170, 255, 300, 300);
+
+      ctx.fillStyle = '#6B4A3A';
+      ctx.font = '18px sans-serif';
+      ctx.fillText('Customize your cake & pick your date online', 320, 650);
+
+      ctx.fillStyle = '#2B1D17';
+      ctx.font = '600 16px monospace';
+      ctx.fillText(storefrontUrl, 320, 695);
+
+      ctx.fillStyle = '#C48A5A';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('Powered by CakeHub', 320, 770);
+
+      const link = document.createElement('a');
+      link.download = `${bakery.slug}-qr-poster.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+    img.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svgData)))}`;
+  }
 
   const storefrontUrl =
     typeof window !== 'undefined' && user.bakery
@@ -947,66 +1051,266 @@ function AdminDashboard({
         )}
 
         {tab === 'settings' && (
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 updateSettingsMutation.mutate();
               }}
-              className="bg-white rounded-2xl border border-stone-200 p-6 space-y-4"
+              className="lg:col-span-7 bg-white rounded-3xl border border-latte p-6 space-y-4"
             >
-              <h2 className="font-bold text-stone-900">Storefront Settings</h2>
+              <h2 className="font-display text-xl font-bold text-espresso">
+                Bakery Profile &amp; Storefront Settings
+              </h2>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-mocha mb-1">
+                    Bakery Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={bakeryName}
+                    onChange={(e) => setBakeryName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-mocha mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={bakeryPhone}
+                    onChange={(e) => setBakeryPhone(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Daily Order Capacity Limit
+                <label className="block text-xs font-semibold text-mocha mb-1">
+                  Description / Bio
                 </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={dailyLimit}
-                  onChange={(e) => setDailyLimit(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                <textarea
+                  rows={2}
+                  value={bakeryDescription}
+                  onChange={(e) => setBakeryDescription(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
                 />
               </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-mocha mb-1">
+                    WhatsApp Number
+                  </label>
+                  <input
+                    type="tel"
+                    value={whatsappNumber}
+                    onChange={(e) => setWhatsappNumber(e.target.value)}
+                    placeholder="+2519..."
+                    className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-mocha mb-1">
+                    Telegram Username
+                  </label>
+                  <input
+                    type="text"
+                    value={telegramUsername}
+                    onChange={(e) => setTelegramUsername(e.target.value)}
+                    placeholder="sweetaddisbakery"
+                    className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-mocha mb-1">
+                    City
+                  </label>
+                  <input
+                    type="text"
+                    value={bakeryCity}
+                    onChange={(e) => setBakeryCity(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-mocha mb-1">
+                    Street / Landmark Address
+                  </label>
+                  <input
+                    type="text"
+                    value={bakeryAddress}
+                    onChange={(e) => setBakeryAddress(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-mocha mb-1">
+                    Bakery Logo
+                  </label>
+                  <div className="flex items-center gap-3">
+                    {logoUrl && (
+                      <img
+                        src={logoUrl}
+                        alt="Logo preview"
+                        className="w-10 h-10 rounded-full object-cover border border-latte"
+                      />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const { url } = await uploadFile(file);
+                        setLogoUrl(url);
+                      }}
+                      className="text-xs w-full"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-mocha mb-1">
+                    Cover Banner Photo
+                  </label>
+                  <div className="flex items-center gap-3">
+                    {coverUrl && (
+                      <img
+                        src={coverUrl}
+                        alt="Cover preview"
+                        className="w-16 h-10 rounded-lg object-cover border border-latte"
+                      />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const { url } = await uploadFile(file);
+                        setCoverUrl(url);
+                      }}
+                      className="text-xs w-full"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-mocha mb-1">
+                    Required Deposit (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={depositPercentage}
+                    onChange={(e) => setDepositPercentage(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-mocha mb-1">
+                    Daily Order Capacity Limit
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={dailyLimit}
+                    onChange={(e) => setDailyLimit(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label className="block text-xs font-semibold text-mocha mb-1">
                   Deposit Payment Instructions (CBE, Telebirr, etc.)
                 </label>
                 <textarea
                   rows={3}
                   value={paymentInstructions}
                   onChange={(e) => setPaymentInstructions(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
                 />
               </div>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl bg-amber-700 text-white text-sm font-semibold"
-              >
-                Save Settings
-              </button>
-              {updateSettingsMutation.isSuccess && (
-                <p className="text-xs text-emerald-700 font-medium">
-                  Settings saved!
-                </p>
-              )}
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={updateSettingsMutation.isPending}
+                  className="px-5 py-2.5 rounded-full bg-espresso text-cream text-sm font-semibold hover:bg-mocha disabled:opacity-50"
+                >
+                  {updateSettingsMutation.isPending ? 'Saving...' : 'Save Profile & Settings'}
+                </button>
+                {updateSettingsMutation.isSuccess && (
+                  <span className="text-xs text-emerald-700 font-semibold">
+                    Profile saved!
+                  </span>
+                )}
+              </div>
             </form>
 
             {storefrontUrl && (
-              <div className="bg-white rounded-2xl border border-stone-200 p-6 flex flex-col items-center justify-center text-center">
-                <h2 className="font-bold text-stone-900">
-                  Your Storefront QR Code
+              <div className="lg:col-span-5 bg-white rounded-3xl border border-latte p-6 flex flex-col items-center text-center">
+                <span className="text-[11px] uppercase tracking-[0.2em] text-caramel font-semibold">
+                  Shareable Storefront
+                </span>
+                <h2 className="font-display text-xl font-bold text-espresso mt-1">
+                  QR Catalogue Poster
                 </h2>
-                <p className="text-xs text-stone-500 mt-1 mb-4">
-                  Print or share this QR code so customers can browse your
-                  catalogue directly.
+                <p className="text-xs text-mocha mt-1 mb-5">
+                  Download a branded PNG poster for your counter, packaging, or
+                  Instagram/Telegram bio.
                 </p>
-                <div className="p-4 border border-stone-200 rounded-xl bg-white">
-                  <QRCodeSVG value={storefrontUrl} size={180} />
+                <div
+                  ref={qrContainerRef}
+                  className="p-5 border border-latte rounded-2xl bg-cream"
+                >
+                  <QRCodeSVG
+                    value={storefrontUrl}
+                    size={190}
+                    fgColor="#2B1D17"
+                    bgColor="#FAF6F0"
+                  />
                 </div>
-                <p className="text-xs text-stone-500 mt-3 break-all">
+                <p className="text-xs text-mocha mt-3 break-all">
                   {storefrontUrl}
                 </p>
+                <div className="mt-5 flex flex-wrap gap-2.5 w-full">
+                  <button
+                    type="button"
+                    onClick={downloadQrPoster}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-espresso text-cream text-xs font-semibold hover:bg-mocha"
+                  >
+                    <Download className="w-4 h-4" />
+                    Download Poster PNG
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(storefrontUrl);
+                      setCopiedLink(true);
+                      setTimeout(() => setCopiedLink(false), 2000);
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full border border-latte bg-cream text-espresso text-xs font-semibold hover:bg-latte/40"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    {copiedLink ? 'Copied!' : 'Copy Link'}
+                  </button>
+                </div>
               </div>
             )}
           </div>

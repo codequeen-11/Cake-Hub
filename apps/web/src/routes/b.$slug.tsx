@@ -52,6 +52,8 @@ interface StorefrontResponse {
     name: string;
     slug: string;
     description: string | null;
+    logoUrl: string | null;
+    coverUrl: string | null;
     phone: string;
     whatsappNumber: string | null;
     telegramUsername: string | null;
@@ -126,15 +128,24 @@ function StorefrontPage() {
     <div className="min-h-screen pb-16 bg-cream text-espresso">
       <header className="bg-cream/95 backdrop-blur border-b border-latte sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="font-display text-2xl md:text-3xl font-bold text-espresso">
-              {bakery.name}
-            </h1>
-            <p className="text-xs text-mocha flex items-center gap-1 mt-0.5">
-              <MapPin className="w-3.5 h-3.5 text-caramel" />
-              {bakery.address ? `${bakery.address}, ` : ''}
-              {bakery.city}
-            </p>
+          <div className="flex items-center gap-3">
+            {bakery.logoUrl && (
+              <img
+                src={bakery.logoUrl}
+                alt={bakery.name}
+                className="w-11 h-11 rounded-full object-cover border border-latte"
+              />
+            )}
+            <div>
+              <h1 className="font-display text-2xl md:text-3xl font-bold text-espresso">
+                {bakery.name}
+              </h1>
+              <p className="text-xs text-mocha flex items-center gap-1 mt-0.5">
+                <MapPin className="w-3.5 h-3.5 text-caramel" />
+                {bakery.address ? `${bakery.address}, ` : ''}
+                {bakery.city}
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {bakery.whatsappNumber && (
@@ -182,6 +193,15 @@ function StorefrontPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 mt-8">
+        {bakery.coverUrl && (
+          <div className="mb-8 rounded-3xl overflow-hidden border border-latte max-h-64">
+            <img
+              src={bakery.coverUrl}
+              alt={`${bakery.name} cover`}
+              className="w-full h-64 object-cover"
+            />
+          </div>
+        )}
         <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-latte pb-6">
           <div>
             <span className="text-[11px] uppercase tracking-[0.2em] text-caramel font-semibold">

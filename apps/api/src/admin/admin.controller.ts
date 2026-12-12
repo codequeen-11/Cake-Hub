@@ -155,4 +155,9 @@ export class AdminController {
   removeBlockedDate(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.adminService.removeBlockedDate(user, id);
   }
+
+  @Post('telegram/test')
+  testTelegramAlert(@CurrentUser() user: AuthUser) {
+    return this.adminService.testTelegramAlert(user);
+  }
 }

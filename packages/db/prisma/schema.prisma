@@ -45,6 +45,7 @@ model Bakery {
   phone               String
   whatsappNumber      String?
   telegramUsername    String?
+  telegramChatId      String?
   address             String?
   city                String        @default("Addis Ababa")
   depositPercentage   Int           @default(50)

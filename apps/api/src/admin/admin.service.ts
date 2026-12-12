@@ -5,11 +5,15 @@ import {
 } from '@nestjs/common';
 import type { DepositStatus, OrderStatus } from '@cakehub/shared';
 import type { AuthUser } from '../auth/current-user.decorator';
+import { TelegramService } from '../notifications/telegram.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class AdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly telegram: TelegramService,
+  ) {}
 
   private requireBakeryId(user: AuthUser): string {
     if (!user.bakeryId) {
@@ -53,6 +57,7 @@ export class AdminService {
       phone: string;
       whatsappNumber: string;
       telegramUsername: string;
+      telegramChatId: string | null;
       address: string;
       city: string;
       depositPercentage: number;
@@ -303,5 +308,17 @@ export class AdminService {
     });
     if (!blocked) throw new NotFoundException('Blocked date not found');
     return this.prisma.blockedDate.delete({ where: { id } });
+  }
+
+  async testTelegramAlert(user: AuthUser) {
+    const bakeryId = this.requireBakeryId(user);
+    const bakery = await this.prisma.bakery.findUnique({
+      where: { id: bakeryId },
+    });
+    if (!bakery) throw new NotFoundException('Bakery not found');
+    return this.telegram.sendMessage(
+      bakery.telegramChatId,
+      `✅ <b>CakeHub Test Alert</b>\nTelegram instant order notifications are active for <b>${bakery.name}</b>.`,
+    );
   }
 }

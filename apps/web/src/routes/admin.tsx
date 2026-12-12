@@ -343,6 +343,7 @@ function AdminDashboard({
         phone: string;
         whatsappNumber: string | null;
         telegramUsername: string | null;
+        telegramChatId: string | null;
         address: string | null;
         city: string;
         depositPercentage: number;
@@ -499,6 +500,7 @@ function AdminDashboard({
   const [bakeryPhone, setBakeryPhone] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [telegramUsername, setTelegramUsername] = useState('');
+  const [telegramChatId, setTelegramChatId] = useState('');
   const [bakeryAddress, setBakeryAddress] = useState('');
   const [bakeryCity, setBakeryCity] = useState('Addis Ababa');
   const [depositPercentage, setDepositPercentage] = useState('50');
@@ -516,6 +518,7 @@ function AdminDashboard({
       setBakeryPhone(bakery.phone);
       setWhatsappNumber(bakery.whatsappNumber ?? '');
       setTelegramUsername(bakery.telegramUsername ?? '');
+      setTelegramChatId(bakery.telegramChatId ?? '');
       setBakeryAddress(bakery.address ?? '');
       setBakeryCity(bakery.city);
       setDepositPercentage(String(bakery.depositPercentage));
@@ -537,6 +540,7 @@ function AdminDashboard({
           phone: bakeryPhone,
           whatsappNumber: whatsappNumber || null,
           telegramUsername: telegramUsername || null,
+          telegramChatId: telegramChatId || null,
           address: bakeryAddress || null,
           city: bakeryCity || 'Addis Ababa',
           logoUrl: logoUrl || null,
@@ -547,6 +551,14 @@ function AdminDashboard({
         }),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-bakery'] }),
+  });
+
+  const testTelegramMutation = useMutation({
+    mutationFn: () =>
+      apiFetch<{ sent: boolean; reason?: string }>('/admin/telegram/test', {
+        method: 'POST',
+        token,
+      }),
   });
 
   function downloadQrPoster() {
@@ -1154,6 +1166,44 @@ function AdminDashboard({
                     className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
                   />
                 </div>
+              </div>
+
+              <div className="bg-cream rounded-2xl border border-latte p-3.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-espresso">
+                    Telegram Chat ID (Instant Order &amp; Deposit Alerts)
+                  </label>
+                  <button
+                    type="button"
+                    disabled={testTelegramMutation.isPending}
+                    onClick={() => testTelegramMutation.mutate()}
+                    className="px-3 py-1 rounded-full border border-latte bg-white text-[11px] font-semibold text-espresso hover:bg-latte/40"
+                  >
+                    {testTelegramMutation.isPending
+                      ? 'Sending...'
+                      : 'Send Test Alert'}
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={telegramChatId}
+                  onChange={(e) => setTelegramChatId(e.target.value)}
+                  placeholder="e.g. 123456789 (Save settings before testing)"
+                  className="w-full px-3 py-2 rounded-xl border border-latte bg-white text-sm"
+                />
+                {testTelegramMutation.data && (
+                  <p
+                    className={`text-xs font-medium ${
+                      testTelegramMutation.data.sent
+                        ? 'text-emerald-700'
+                        : 'text-amber-800'
+                    }`}
+                  >
+                    {testTelegramMutation.data.sent
+                      ? 'Test alert sent to Telegram!'
+                      : testTelegramMutation.data.reason || 'Could not send alert'}
+                  </p>
+                )}
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">

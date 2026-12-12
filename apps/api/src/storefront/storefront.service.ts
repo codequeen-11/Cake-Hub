@@ -9,11 +9,15 @@ import {
   type CreateOrderInput,
   type SubmitDepositInput,
 } from '@cakehub/shared';
+import { TelegramService } from '../notifications/telegram.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class StorefrontService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly telegram: TelegramService,
+  ) {}
 
   private async getActiveBakeryBySlug(slug: string) {
     const bakery = await this.prisma.bakery.findUnique({
@@ -212,6 +216,8 @@ export class StorefrontService {
       },
     });
 
+    void this.telegram.notifyNewOrder(bakery, order);
+
     return {
       order,
       paymentInstructions: bakery.paymentInstructions,
@@ -279,6 +285,8 @@ export class StorefrontService {
         },
       }),
     ]);
+
+    void this.telegram.notifyDepositSubmitted(bakery, order, deposit);
 
     return deposit;
   }

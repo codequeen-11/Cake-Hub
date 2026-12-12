@@ -33,7 +33,7 @@ interface TrackedOrderResponse {
   };
 }
 
-export const Route = createFileRoute('/b/$slug/track')({
+export const Route = createFileRoute('/b/$slug_/track')({
   component: TrackOrderPage,
 });
 

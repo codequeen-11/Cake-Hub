@@ -12,7 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BSlugRouteImport } from './routes/b.$slug'
-import { Route as BSlugTrackRouteImport } from './routes/b.$slug.track'
+import { Route as BSlugTrackRouteImport } from './routes/b.$slug_.track'
+import { Route as BSlugCakesCakeSlugRouteImport } from './routes/b.$slug_.cakes.$cakeSlug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -30,42 +31,60 @@ const BSlugRoute = BSlugRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const BSlugTrackRoute = BSlugTrackRouteImport.update({
-  id: '/track',
-  path: '/track',
-  getParentRoute: () => BSlugRoute,
+  id: '/b/$slug_/track',
+  path: '/b/$slug/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BSlugCakesCakeSlugRoute = BSlugCakesCakeSlugRouteImport.update({
+  id: '/b/$slug_/cakes/$cakeSlug',
+  path: '/b/$slug/cakes/$cakeSlug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/b/$slug': typeof BSlugRouteWithChildren
+  '/b/$slug': typeof BSlugRoute
   '/b/$slug/track': typeof BSlugTrackRoute
+  '/b/$slug/cakes/$cakeSlug': typeof BSlugCakesCakeSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/b/$slug': typeof BSlugRouteWithChildren
+  '/b/$slug': typeof BSlugRoute
   '/b/$slug/track': typeof BSlugTrackRoute
+  '/b/$slug/cakes/$cakeSlug': typeof BSlugCakesCakeSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/b/$slug': typeof BSlugRouteWithChildren
-  '/b/$slug/track': typeof BSlugTrackRoute
+  '/b/$slug': typeof BSlugRoute
+  '/b/$slug_/track': typeof BSlugTrackRoute
+  '/b/$slug_/cakes/$cakeSlug': typeof BSlugCakesCakeSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/b/$slug' | '/b/$slug/track'
+  fullPaths:
+    '/' | '/admin' | '/b/$slug' | '/b/$slug/track' | '/b/$slug/cakes/$cakeSlug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/b/$slug' | '/b/$slug/track'
-  id: '__root__' | '/' | '/admin' | '/b/$slug' | '/b/$slug/track'
+  to:
+    '/' | '/admin' | '/b/$slug' | '/b/$slug/track' | '/b/$slug/cakes/$cakeSlug'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/b/$slug'
+    | '/b/$slug_/track'
+    | '/b/$slug_/cakes/$cakeSlug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
-  BSlugRoute: typeof BSlugRouteWithChildren
+  BSlugRoute: typeof BSlugRoute
+  BSlugTrackRoute: typeof BSlugTrackRoute
+  BSlugCakesCakeSlugRoute: typeof BSlugCakesCakeSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -91,30 +110,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/b/$slug/track': {
-      id: '/b/$slug/track'
-      path: '/track'
+    '/b/$slug_/track': {
+      id: '/b/$slug_/track'
+      path: '/b/$slug/track'
       fullPath: '/b/$slug/track'
       preLoaderRoute: typeof BSlugTrackRouteImport
-      parentRoute: typeof BSlugRoute
+      parentRoute: typeof rootRouteImport
+    }
+    '/b/$slug_/cakes/$cakeSlug': {
+      id: '/b/$slug_/cakes/$cakeSlug'
+      path: '/b/$slug/cakes/$cakeSlug'
+      fullPath: '/b/$slug/cakes/$cakeSlug'
+      preLoaderRoute: typeof BSlugCakesCakeSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
 
-interface BSlugRouteChildren {
-  BSlugTrackRoute: typeof BSlugTrackRoute
-}
-
-const BSlugRouteChildren: BSlugRouteChildren = {
-  BSlugTrackRoute: BSlugTrackRoute,
-}
-
-const BSlugRouteWithChildren = BSlugRoute._addFileChildren(BSlugRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
-  BSlugRoute: BSlugRouteWithChildren,
+  BSlugRoute: BSlugRoute,
+  BSlugTrackRoute: BSlugTrackRoute,
+  BSlugCakesCakeSlugRoute: BSlugCakesCakeSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -57,7 +57,7 @@ export const CreateOrderItemSchema = z.object({
   quantity: z.number().int().min(1).max(20).default(1),
   selectedOptions: z.array(SelectedOptionSchema).default([]),
   customText: z.string().max(200).optional(),
-  referenceImageUrl: z.string().url().optional(),
+  referenceImageUrl: z.string().min(1).optional(),
 });
 
 export const CreateOrderSchema = z.object({

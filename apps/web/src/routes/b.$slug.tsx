@@ -21,20 +21,20 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useMemo, useState } from 'react';
 import { apiFetch, uploadFile } from '~/lib/api';
 
-interface CakeOption {
+export interface CakeOption {
   id: string;
   label: string;
   priceDelta: string | number;
 }
 
-interface CakeOptionGroup {
+export interface CakeOptionGroup {
   id: string;
   name: string;
   isRequired: boolean;
   options: CakeOption[];
 }
 
-interface CakeItem {
+export interface CakeItem {
   id: string;
   name: string;
   slug: string;
@@ -46,7 +46,7 @@ interface CakeItem {
   optionGroups: CakeOptionGroup[];
 }
 
-interface StorefrontResponse {
+export interface StorefrontResponse {
   bakery: {
     id: string;
     name: string;
@@ -271,12 +271,16 @@ function StorefrontPage() {
                 key={cake.id}
                 className="bg-white rounded-3xl border border-latte overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
               >
-                <div className="aspect-[4/3] bg-latte/30 relative overflow-hidden">
+                <Link
+                  to="/b/$slug/cakes/$cakeSlug"
+                  params={{ slug: bakery.slug, cakeSlug: cake.slug }}
+                  className="aspect-[4/3] bg-latte/30 relative overflow-hidden block"
+                >
                   {cake.images[0] ? (
                     <img
                       src={cake.images[0]}
                       alt={cake.name}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover hover:scale-105 transition duration-300"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-caramel/50">
@@ -288,11 +292,15 @@ function StorefrontPage() {
                       {cake.category.name}
                     </span>
                   )}
-                </div>
+                </Link>
                 <div className="p-5 flex-1 flex flex-col">
-                  <h3 className="font-display text-xl font-bold text-espresso">
+                  <Link
+                    to="/b/$slug/cakes/$cakeSlug"
+                    params={{ slug: bakery.slug, cakeSlug: cake.slug }}
+                    className="font-display text-xl font-bold text-espresso hover:text-caramel transition"
+                  >
                     {cake.name}
-                  </h3>
+                  </Link>
                   {cake.description && (
                     <p className="mt-1.5 text-sm text-mocha line-clamp-2">
                       {cake.description}
@@ -359,7 +367,7 @@ function StorefrontPage() {
   );
 }
 
-function OrderModal({
+export function OrderModal({
   bakery,
   cake,
   onClose,
@@ -388,6 +396,7 @@ function OrderModal({
 
   const [quantity, setQuantity] = useState(1);
   const [customText, setCustomText] = useState('');
+  const [referenceImageUrl, setReferenceImageUrl] = useState('');
   const [eventDate, setEventDate] = useState(minDate);
   const [fulfillmentType, setFulfillmentType] =
     useState<FulfillmentType>('PICKUP');
@@ -465,6 +474,7 @@ function OrderModal({
               cakeId: cake.id,
               quantity,
               customText: customText || undefined,
+              referenceImageUrl: referenceImageUrl || undefined,
               selectedOptions: cake.optionGroups
                 .filter((g) => selectedOptions[g.id])
                 .map((g) => ({
@@ -616,6 +626,32 @@ function OrderModal({
                 placeholder="e.g. Happy Birthday Selam!"
                 className="w-full px-3 py-2 rounded-xl border border-latte bg-white text-sm"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-mocha mb-1">
+                Inspiration / Reference Photo (optional)
+              </label>
+              <div className="flex items-center gap-3">
+                {referenceImageUrl && (
+                  <img
+                    src={referenceImageUrl}
+                    alt="Reference preview"
+                    className="w-12 h-12 rounded-xl object-cover border border-latte"
+                  />
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const { url } = await uploadFile(file);
+                    setReferenceImageUrl(url);
+                  }}
+                  className="text-xs w-full"
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">

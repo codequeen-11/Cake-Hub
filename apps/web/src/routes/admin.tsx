@@ -273,7 +273,13 @@ function AdminDashboard({
           status: OrderStatus;
           totalAmount: string | number;
           depositRequired: string | number;
-          items: Array<{ id: string; quantity: number; cake: { name: string } }>;
+          items: Array<{
+            id: string;
+            quantity: number;
+            customText: string | null;
+            referenceImageUrl: string | null;
+            cake: { name: string };
+          }>;
           deposits: Array<{
             id: string;
             amount: string | number;
@@ -728,12 +734,33 @@ function AdminDashboard({
                     </select>
                   </div>
 
-                  <div className="text-xs text-stone-600">
-                    {order.items
-                      .map((i) => `${i.quantity}x ${i.cake.name}`)
-                      .join(', ')}{' '}
-                    — Total: <strong>{formatETB(order.totalAmount)}</strong>{' '}
-                    (Deposit: {formatETB(order.depositRequired)})
+                  <div className="text-xs text-mocha space-y-1">
+                    {order.items.map((item) => (
+                      <div key={item.id} className="flex flex-wrap items-center gap-2">
+                        <span>
+                          {item.quantity}x <strong>{item.cake.name}</strong>
+                        </span>
+                        {item.customText && (
+                          <span className="text-espresso italic">
+                            &ldquo;{item.customText}&rdquo;
+                          </span>
+                        )}
+                        {item.referenceImageUrl && (
+                          <a
+                            href={item.referenceImageUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-caramel font-semibold hover:underline"
+                          >
+                            View Reference Photo
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                    <div>
+                      Total: <strong className="text-espresso">{formatETB(order.totalAmount)}</strong>{' '}
+                      (Deposit: {formatETB(order.depositRequired)})
+                    </div>
                   </div>
 
                   {order.deposits.length > 0 && (

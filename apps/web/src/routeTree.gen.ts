@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as SuperAdminRouteImport } from './routes/super-admin'
 import { Route as BSlugRouteImport } from './routes/b.$slug'
 import { Route as BSlugTrackRouteImport } from './routes/b.$slug_.track'
 import { Route as BSlugCakesCakeSlugRouteImport } from './routes/b.$slug_.cakes.$cakeSlug'
@@ -23,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuperAdminRoute = SuperAdminRouteImport.update({
+  id: '/super-admin',
+  path: '/super-admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BSlugRoute = BSlugRouteImport.update({
@@ -44,6 +50,7 @@ const BSlugCakesCakeSlugRoute = BSlugCakesCakeSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/super-admin': typeof SuperAdminRoute
   '/b/$slug': typeof BSlugRoute
   '/b/$slug/track': typeof BSlugTrackRoute
   '/b/$slug/cakes/$cakeSlug': typeof BSlugCakesCakeSlugRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/super-admin': typeof SuperAdminRoute
   '/b/$slug': typeof BSlugRoute
   '/b/$slug/track': typeof BSlugTrackRoute
   '/b/$slug/cakes/$cakeSlug': typeof BSlugCakesCakeSlugRoute
@@ -59,6 +67,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/super-admin': typeof SuperAdminRoute
   '/b/$slug': typeof BSlugRoute
   '/b/$slug_/track': typeof BSlugTrackRoute
   '/b/$slug_/cakes/$cakeSlug': typeof BSlugCakesCakeSlugRoute
@@ -66,14 +75,25 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/admin' | '/b/$slug' | '/b/$slug/track' | '/b/$slug/cakes/$cakeSlug'
+    | '/'
+    | '/admin'
+    | '/super-admin'
+    | '/b/$slug'
+    | '/b/$slug/track'
+    | '/b/$slug/cakes/$cakeSlug'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/admin' | '/b/$slug' | '/b/$slug/track' | '/b/$slug/cakes/$cakeSlug'
+    | '/'
+    | '/admin'
+    | '/super-admin'
+    | '/b/$slug'
+    | '/b/$slug/track'
+    | '/b/$slug/cakes/$cakeSlug'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/super-admin'
     | '/b/$slug'
     | '/b/$slug_/track'
     | '/b/$slug_/cakes/$cakeSlug'
@@ -82,6 +102,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  SuperAdminRoute: typeof SuperAdminRoute
   BSlugRoute: typeof BSlugRoute
   BSlugTrackRoute: typeof BSlugTrackRoute
   BSlugCakesCakeSlugRoute: typeof BSlugCakesCakeSlugRoute
@@ -101,6 +122,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/super-admin': {
+      id: '/super-admin'
+      path: '/super-admin'
+      fullPath: '/super-admin'
+      preLoaderRoute: typeof SuperAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/b/$slug': {
@@ -130,6 +158,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  SuperAdminRoute: SuperAdminRoute,
   BSlugRoute: BSlugRoute,
   BSlugTrackRoute: BSlugTrackRoute,
   BSlugCakesCakeSlugRoute: BSlugCakesCakeSlugRoute,

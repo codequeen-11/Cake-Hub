@@ -18,7 +18,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { AdminService } from './admin.service';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('BAKERY_OWNER', 'BAKERY_STAFF', 'SUPER_ADMIN')
+@Roles('BAKERY_OWNER', 'BAKERY_STAFF')
 @Controller('admin')
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
@@ -33,6 +33,7 @@ export class AdminController {
     return this.adminService.getBakery(user);
   }
 
+  @Roles('BAKERY_OWNER')
   @Patch('bakery')
   updateBakery(@CurrentUser() user: AuthUser, @Body() body: Record<string, unknown>) {
     return this.adminService.updateBakery(user, body);
@@ -51,6 +52,7 @@ export class AdminController {
     return this.adminService.createCategory(user, body);
   }
 
+  @Roles('BAKERY_OWNER')
   @Delete('categories/:id')
   deleteCategory(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.adminService.deleteCategory(user, id);
@@ -89,6 +91,7 @@ export class AdminController {
     return this.adminService.updateCake(user, id, body);
   }
 
+  @Roles('BAKERY_OWNER')
   @Delete('cakes/:id')
   deleteCake(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.adminService.deleteCake(user, id);
@@ -156,8 +159,35 @@ export class AdminController {
     return this.adminService.removeBlockedDate(user, id);
   }
 
+  @Roles('BAKERY_OWNER')
   @Post('telegram/test')
   testTelegramAlert(@CurrentUser() user: AuthUser) {
     return this.adminService.testTelegramAlert(user);
+  }
+
+  @Roles('BAKERY_OWNER')
+  @Get('staff')
+  listStaff(@CurrentUser() user: AuthUser) {
+    return this.adminService.listStaff(user);
+  }
+
+  @Roles('BAKERY_OWNER')
+  @Post('staff')
+  createStaff(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: { name: string; email: string; phone?: string; password: string },
+  ) {
+    return this.adminService.createStaff(user, body);
+  }
+
+  @Roles('BAKERY_OWNER')
+  @Patch('staff/:id/status')
+  toggleStaffActive(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body('isActive') isActive: boolean,
+  ) {
+    return this.adminService.toggleStaffActive(user, id, Boolean(isActive));
   }
 }

@@ -1,8 +1,10 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
 import type { DepositStatus, OrderStatus } from '@cakehub/shared';
 import type { AuthUser } from '../auth/current-user.decorator';
 import { TelegramService } from '../notifications/telegram.service';
@@ -320,5 +322,75 @@ export class AdminService {
       bakery.telegramChatId,
       `✅ <b>CakeHub Test Alert</b>\nTelegram instant order notifications are active for <b>${bakery.name}</b>.`,
     );
+  }
+
+  async listStaff(user: AuthUser) {
+    const bakeryId = this.requireBakeryId(user);
+    return this.prisma.user.findMany({
+      where: { bakeryId, role: 'BAKERY_STAFF' },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        isActive: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createStaff(
+    user: AuthUser,
+    body: { name: string; email: string; phone?: string; password: string },
+  ) {
+    const bakeryId = this.requireBakeryId(user);
+    const existing = await this.prisma.user.findUnique({
+      where: { email: body.email },
+    });
+    if (existing) {
+      throw new ConflictException('Email is already registered');
+    }
+
+    const passwordHash = await bcrypt.hash(body.password, 10);
+    return this.prisma.user.create({
+      data: {
+        name: body.name,
+        email: body.email,
+        phone: body.phone || null,
+        passwordHash,
+        role: 'BAKERY_STAFF',
+        bakeryId,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        isActive: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  async toggleStaffActive(user: AuthUser, staffId: string, isActive: boolean) {
+    const bakeryId = this.requireBakeryId(user);
+    const staff = await this.prisma.user.findFirst({
+      where: { id: staffId, bakeryId, role: 'BAKERY_STAFF' },
+    });
+    if (!staff) throw new NotFoundException('Staff member not found');
+
+    return this.prisma.user.update({
+      where: { id: staffId },
+      data: { isActive },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        isActive: true,
+        createdAt: true,
+      },
+    });
   }
 }

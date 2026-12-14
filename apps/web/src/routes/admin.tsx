@@ -14,6 +14,7 @@ import {
   ShoppingBag,
   SlidersHorizontal,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -61,6 +62,42 @@ function AdminPage() {
           setUser(session.user);
         }}
       />
+    );
+  }
+
+  if (user.role === 'SUPER_ADMIN') {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-cream text-espresso">
+        <div className="bg-white rounded-3xl border border-latte p-8 max-w-md w-full text-center space-y-4">
+          <h1 className="font-display text-2xl font-bold">
+            Platform Super Admin Account
+          </h1>
+          <p className="text-sm text-mocha">
+            You are signed in as <strong>{user.email}</strong> (Super Admin).
+            Use the Platform Control panel to manage bakeries, or sign in with a
+            Bakery Owner/Staff account.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link
+              to="/super-admin"
+              className="px-5 py-2.5 rounded-full bg-espresso text-cream text-sm font-semibold"
+            >
+              Go to Super Admin
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.removeItem('cakehub_token');
+                setToken(null);
+                setUser(null);
+              }}
+              className="px-5 py-2.5 rounded-full border border-latte text-espresso text-sm font-semibold"
+            >
+              Switch Account
+            </button>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -246,7 +283,8 @@ function AdminDashboard({
   onLogout: () => void;
 }) {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<'orders' | 'catalogue' | 'calendar' | 'settings'>('orders');
+  const isOwner = user.role === 'BAKERY_OWNER';
+  const [tab, setTab] = useState<'orders' | 'catalogue' | 'calendar' | 'staff' | 'settings'>('orders');
 
   const { data: overview } = useQuery({
     queryKey: ['admin-overview'],
@@ -553,6 +591,57 @@ function AdminDashboard({
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-bakery'] }),
   });
 
+  const { data: staffList = [] } = useQuery({
+    queryKey: ['admin-staff'],
+    enabled: isOwner,
+    queryFn: () =>
+      apiFetch<
+        Array<{
+          id: string;
+          name: string;
+          email: string;
+          phone: string | null;
+          isActive: boolean;
+        }>
+      >('/admin/staff', { token }),
+  });
+
+  const [staffName, setStaffName] = useState('');
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffPhone, setStaffPhone] = useState('');
+  const [staffPassword, setStaffPassword] = useState('');
+
+  const createStaffMutation = useMutation({
+    mutationFn: () =>
+      apiFetch('/admin/staff', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({
+          name: staffName,
+          email: staffEmail,
+          phone: staffPhone || undefined,
+          password: staffPassword,
+        }),
+      }),
+    onSuccess: () => {
+      setStaffName('');
+      setStaffEmail('');
+      setStaffPhone('');
+      setStaffPassword('');
+      qc.invalidateQueries({ queryKey: ['admin-staff'] });
+    },
+  });
+
+  const toggleStaffMutation = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      apiFetch(`/admin/staff/${id}/status`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({ isActive }),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-staff'] }),
+  });
+
   const testTelegramMutation = useMutation({
     mutationFn: () =>
       apiFetch<{ sent: boolean; reason?: string }>('/admin/telegram/test', {
@@ -640,7 +729,12 @@ function AdminDashboard({
               <h1 className="font-display font-bold text-espresso leading-tight">
                 {user.bakery?.name ?? 'CakeHub Admin'}
               </h1>
-              <span className="text-xs text-mocha">{user.email}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-mocha">{user.email}</span>
+                <span className="px-2 py-0.5 rounded-full bg-latte/70 text-espresso text-[10px] font-bold uppercase">
+                  {isOwner ? 'Owner' : 'Staff'}
+                </span>
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -698,12 +792,22 @@ function AdminDashboard({
             icon={<CalendarOff className="w-4 h-4" />}
             label="Blocked Dates"
           />
-          <TabButton
-            active={tab === 'settings'}
-            onClick={() => setTab('settings')}
-            icon={<Settings className="w-4 h-4" />}
-            label="Settings & QR"
-          />
+          {isOwner && (
+            <>
+              <TabButton
+                active={tab === 'staff'}
+                onClick={() => setTab('staff')}
+                icon={<Users className="w-4 h-4" />}
+                label="Team"
+              />
+              <TabButton
+                active={tab === 'settings'}
+                onClick={() => setTab('settings')}
+                icon={<Settings className="w-4 h-4" />}
+                label="Settings & QR"
+              />
+            </>
+          )}
         </div>
 
         {tab === 'orders' && (
@@ -875,14 +979,16 @@ function AdminDashboard({
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-latte/50 border border-latte text-xs font-medium text-espresso"
                     >
                       {cat.name}
-                      <button
-                        type="button"
-                        onClick={() => deleteCategoryMutation.mutate(cat.id)}
-                        className="text-mocha hover:text-red-700"
-                        title="Delete category"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                      {isOwner && (
+                        <button
+                          type="button"
+                          onClick={() => deleteCategoryMutation.mutate(cat.id)}
+                          className="text-mocha hover:text-red-700"
+                          title="Delete category"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </span>
                   ))
                 )}
@@ -1019,14 +1125,16 @@ function AdminDashboard({
                       <SlidersHorizontal className="w-3.5 h-3.5" />
                       Options ({cake.optionGroups.length})
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteCakeMutation.mutate(cake.id)}
-                      className="p-2 text-mocha/60 hover:text-red-700"
-                      title="Delete cake"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={() => deleteCakeMutation.mutate(cake.id)}
+                        className="p-2 text-mocha/60 hover:text-red-700"
+                        title="Delete cake"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -1089,7 +1197,125 @@ function AdminDashboard({
           </div>
         )}
 
-        {tab === 'settings' && (
+        {isOwner && tab === 'staff' && (
+          <div className="space-y-6">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                createStaffMutation.mutate();
+              }}
+              className="bg-white rounded-3xl border border-latte p-5 grid sm:grid-cols-5 gap-3 items-end"
+            >
+              <div>
+                <label className="block text-xs font-semibold text-mocha mb-1">
+                  Staff Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={staffName}
+                  onChange={(e) => setStaffName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-mocha mb-1">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={staffEmail}
+                  onChange={(e) => setStaffEmail(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-mocha mb-1">
+                  Phone (optional)
+                </label>
+                <input
+                  type="tel"
+                  value={staffPhone}
+                  onChange={(e) => setStaffPhone(e.target.value)}
+                  placeholder="+2519..."
+                  className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-mocha mb-1">
+                  Temp Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={staffPassword}
+                  onChange={(e) => setStaffPassword(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-latte text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={createStaffMutation.isPending}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-espresso text-cream text-sm font-semibold hover:bg-mocha"
+              >
+                <Plus className="w-4 h-4" />
+                Add Staff
+              </button>
+              {createStaffMutation.error && (
+                <p className="sm:col-span-5 text-xs text-red-700">
+                  {createStaffMutation.error.message}
+                </p>
+              )}
+            </form>
+
+            <div className="bg-white rounded-3xl border border-latte divide-y divide-latte/60">
+              {staffList.length === 0 ? (
+                <p className="p-8 text-center text-sm text-mocha">
+                  No staff accounts yet. Add bakers or cashiers above so they
+                  can manage orders and deposits without accessing bakery
+                  settings.
+                </p>
+              ) : (
+                staffList.map((member) => (
+                  <div
+                    key={member.id}
+                    className="p-4 flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div>
+                      <p className="font-semibold text-espresso">
+                        {member.name}
+                      </p>
+                      <p className="text-xs text-mocha">
+                        {member.email}
+                        {member.phone ? ` • ${member.phone}` : ''}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleStaffMutation.mutate({
+                          id: member.id,
+                          isActive: !member.isActive,
+                        })
+                      }
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold ${
+                        member.isActive
+                          ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                          : 'bg-stone-200 text-stone-700 hover:bg-stone-300'
+                      }`}
+                    >
+                      {member.isActive ? 'Active (Click to Disable)' : 'Disabled (Click to Enable)'}
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {isOwner && tab === 'settings' && (
           <div className="grid lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={(e) => {

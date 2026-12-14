@@ -242,12 +242,6 @@ function SuperAdminDashboard({
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Link
-              to="/admin"
-              className="px-3.5 py-1.5 rounded-full bg-[#36251E] text-latte text-xs font-semibold hover:bg-mocha"
-            >
-              Bakery Admin
-            </Link>
             <button
               type="button"
               onClick={onLogout}

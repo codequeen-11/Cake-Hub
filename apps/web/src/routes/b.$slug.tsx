@@ -9,12 +9,15 @@ import {
 import {
   Calendar,
   CheckCircle2,
+  Clock,
   MapPin,
   MessageCircle,
+  Phone,
   QrCode,
   Search,
   Send,
   ShoppingBag,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -119,35 +122,47 @@ function StorefrontPage() {
   }
 
   const { bakery, categories, cakes } = data;
+  const heroImage = bakery.coverUrl || cakes[0]?.images[0] || null;
   const storefrontUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/b/${bakery.slug}`
       : `/b/${bakery.slug}`;
 
   return (
-    <div className="min-h-screen pb-16 bg-cream text-espresso">
+    <div className="min-h-screen flex flex-col bg-cream text-espresso">
       <header className="bg-cream/95 backdrop-blur border-b border-latte sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            {bakery.logoUrl && (
+            {bakery.logoUrl ? (
               <img
                 src={bakery.logoUrl}
                 alt={bakery.name}
                 className="w-11 h-11 rounded-full object-cover border border-latte"
               />
+            ) : (
+              <div className="w-11 h-11 rounded-full bg-espresso text-cream font-display font-bold text-lg flex items-center justify-center">
+                {bakery.name.slice(0, 1).toUpperCase()}
+              </div>
             )}
             <div>
-              <h1 className="font-display text-2xl md:text-3xl font-bold text-espresso">
+              <h1 className="font-display text-xl md:text-2xl font-bold text-espresso leading-tight">
                 {bakery.name}
               </h1>
-              <p className="text-xs text-mocha flex items-center gap-1 mt-0.5">
+              <p className="text-xs text-mocha flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 text-caramel" />
                 {bakery.address ? `${bakery.address}, ` : ''}
                 {bakery.city}
               </p>
             </div>
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="#menu"
+              className="hidden sm:inline-flex px-3.5 py-2 text-xs font-semibold text-mocha hover:text-espresso transition"
+            >
+              Menu
+            </a>
             {bakery.whatsappNumber && (
               <a
                 href={buildWhatsAppLink(
@@ -192,35 +207,103 @@ function StorefrontPage() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 mt-8">
-        {bakery.coverUrl && (
-          <div className="mb-8 rounded-3xl overflow-hidden border border-latte max-h-64">
-            <img
-              src={bakery.coverUrl}
-              alt={`${bakery.name} cover`}
-              className="w-full h-64 object-cover"
-            />
-          </div>
-        )}
-        <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-latte pb-6">
-          <div>
-            <span className="text-[11px] uppercase tracking-[0.2em] text-caramel font-semibold">
-              Our Collection
+      <main className="flex-1">
+        {/* Editorial Storefront Hero */}
+        <section className="max-w-6xl mx-auto px-4 pt-8 pb-10 grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-caramel font-semibold">
+              <Sparkles className="w-3.5 h-3.5" />
+              Handcrafted in {bakery.city}
             </span>
-            <h2 className="font-display text-3xl md:text-4xl font-bold text-espresso mt-1">
-              Cakes for Every{' '}
-              <span className="italic text-caramel font-medium">Occasion</span>
+            <h2 className="font-display text-4xl md:text-5xl font-bold text-espresso leading-[1.1] tracking-tight">
+              Every Slice Tells a{' '}
+              <span className="italic text-caramel font-medium">Sweet</span>{' '}
+              Story.
             </h2>
-            {bakery.description && (
-              <p className="text-mocha text-sm mt-2 max-w-2xl">
-                {bakery.description}
-              </p>
-            )}
+            <p className="text-sm md:text-base text-mocha max-w-xl leading-relaxed">
+              {bakery.description ||
+                `Browse ${bakery.name}'s handcrafted cake designs, customize flavors and sizes, and book your celebration date online.`}
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <a
+                href="#menu"
+                className="px-6 py-3 rounded-full bg-espresso text-cream text-sm font-semibold hover:bg-mocha transition"
+              >
+                Browse Cake Menu
+              </a>
+              <Link
+                to="/b/$slug/track"
+                params={{ slug: bakery.slug }}
+                className="px-6 py-3 rounded-full border border-latte bg-white text-espresso text-sm font-semibold hover:bg-latte/40 transition"
+              >
+                Track Your Order
+              </Link>
+            </div>
+            <div className="pt-3 flex flex-wrap gap-6 text-xs text-mocha border-t border-latte/80">
+              <span>
+                <strong className="text-espresso">Custom Made</strong> to order
+              </span>
+              <span>
+                <strong className="text-espresso">
+                  {bakery.depositPercentage}% Deposit
+                </strong>{' '}
+                to confirm date
+              </span>
+              <span>
+                <strong className="text-espresso">Pickup &amp; Delivery</strong>{' '}
+                available
+              </span>
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-          <div className="flex flex-wrap gap-2">
+          <div className="lg:col-span-5">
+            <div className="rounded-3xl overflow-hidden border border-latte bg-white shadow-sm">
+              {heroImage ? (
+                <img
+                  src={heroImage}
+                  alt={bakery.name}
+                  className="w-full aspect-[4/3] object-cover"
+                />
+              ) : (
+                <div className="w-full aspect-[4/3] bg-latte/30 flex items-center justify-center text-caramel/50">
+                  <ShoppingBag className="w-16 h-16" />
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Catalogue Section */}
+        <section
+          id="menu"
+          className="max-w-6xl mx-auto px-4 pt-6 pb-12 border-t border-latte"
+        >
+          <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <span className="text-[11px] uppercase tracking-[0.2em] text-caramel font-semibold">
+                Our Collection
+              </span>
+              <h2 className="font-display text-3xl font-bold text-espresso mt-1">
+                Cakes for Every{' '}
+                <span className="italic text-caramel font-medium">
+                  Occasion
+                </span>
+              </h2>
+            </div>
+
+            <div className="relative w-full md:w-72">
+              <Search className="w-4 h-4 text-mocha/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search cakes..."
+                className="w-full pl-10 pr-4 py-2 rounded-full border border-latte bg-white text-sm text-espresso placeholder:text-mocha/50 focus:outline-none focus:ring-2 focus:ring-caramel"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 mb-8">
             <button
               type="button"
               onClick={() => setSelectedCategory('')}
@@ -248,87 +331,218 @@ function StorefrontPage() {
             ))}
           </div>
 
-          <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-mocha/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search cakes..."
-              className="w-full pl-10 pr-4 py-2 rounded-full border border-latte bg-white text-sm text-espresso placeholder:text-mocha/50 focus:outline-none focus:ring-2 focus:ring-caramel"
-            />
-          </div>
-        </div>
-
-        {cakes.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-latte p-12 text-center text-mocha">
-            No cakes match your current filter.
-          </div>
-        ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {cakes.map((cake) => (
-              <div
-                key={cake.id}
-                className="bg-white rounded-3xl border border-latte overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
-              >
-                <Link
-                  to="/b/$slug/cakes/$cakeSlug"
-                  params={{ slug: bakery.slug, cakeSlug: cake.slug }}
-                  className="aspect-[4/3] bg-latte/30 relative overflow-hidden block"
+          {cakes.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-latte p-12 text-center text-mocha">
+              No cakes match your current filter.
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {cakes.map((cake) => (
+                <div
+                  key={cake.id}
+                  className="bg-white rounded-3xl border border-latte overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
                 >
-                  {cake.images[0] ? (
-                    <img
-                      src={cake.images[0]}
-                      alt={cake.name}
-                      className="w-full h-full object-cover hover:scale-105 transition duration-300"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-caramel/50">
-                      <ShoppingBag className="w-12 h-12" />
-                    </div>
-                  )}
-                  {cake.category && (
-                    <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-cream/95 text-espresso text-xs font-semibold border border-latte">
-                      {cake.category.name}
-                    </span>
-                  )}
-                </Link>
-                <div className="p-5 flex-1 flex flex-col">
                   <Link
                     to="/b/$slug/cakes/$cakeSlug"
                     params={{ slug: bakery.slug, cakeSlug: cake.slug }}
-                    className="font-display text-xl font-bold text-espresso hover:text-caramel transition"
+                    className="aspect-[4/3] bg-latte/30 relative overflow-hidden block"
                   >
-                    {cake.name}
+                    {cake.images[0] ? (
+                      <img
+                        src={cake.images[0]}
+                        alt={cake.name}
+                        className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-caramel/50">
+                        <ShoppingBag className="w-12 h-12" />
+                      </div>
+                    )}
+                    {cake.category && (
+                      <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-cream/95 text-espresso text-xs font-semibold border border-latte">
+                        {cake.category.name}
+                      </span>
+                    )}
+                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-espresso/85 text-cream text-[11px] font-medium">
+                      <Clock className="w-3 h-3 text-caramel" />
+                      {cake.prepDaysRequired}d notice
+                    </span>
                   </Link>
-                  {cake.description && (
-                    <p className="mt-1.5 text-sm text-mocha line-clamp-2">
-                      {cake.description}
-                    </p>
-                  )}
-                  <div className="mt-auto pt-5 flex items-center justify-between">
-                    <div>
-                      <span className="text-[11px] uppercase tracking-wider text-mocha/70 block">
-                        Starting from
-                      </span>
-                      <span className="font-bold text-espresso">
-                        {formatETB(cake.basePrice)}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCake(cake)}
-                      className="px-4 py-2 rounded-full bg-espresso text-cream text-xs font-semibold hover:bg-mocha transition"
+                  <div className="p-5 flex-1 flex flex-col">
+                    <Link
+                      to="/b/$slug/cakes/$cakeSlug"
+                      params={{ slug: bakery.slug, cakeSlug: cake.slug }}
+                      className="font-display text-xl font-bold text-espresso hover:text-caramel transition"
                     >
-                      Customize &amp; Order
-                    </button>
+                      {cake.name}
+                    </Link>
+                    {cake.description && (
+                      <p className="mt-1.5 text-sm text-mocha line-clamp-2">
+                        {cake.description}
+                      </p>
+                    )}
+                    <div className="mt-auto pt-5 flex items-center justify-between">
+                      <div>
+                        <span className="text-[11px] uppercase tracking-wider text-mocha/70 block">
+                          Starting from
+                        </span>
+                        <span className="font-bold text-espresso">
+                          {formatETB(cake.basePrice)}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCake(cake)}
+                        className="px-4 py-2 rounded-full bg-espresso text-cream text-xs font-semibold hover:bg-mocha transition"
+                      >
+                        Customize &amp; Order
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* How Ordering Works */}
+        <section className="max-w-6xl mx-auto px-4 pb-16">
+          <div className="bg-white rounded-3xl border border-latte p-6 md:p-8 grid md:grid-cols-3 gap-6">
+            <div>
+              <span className="text-xs font-bold text-caramel uppercase tracking-wider">
+                01 • Customize
+              </span>
+              <h3 className="font-display text-lg font-bold text-espresso mt-1">
+                Pick Design &amp; Flavors
+              </h3>
+              <p className="text-xs text-mocha mt-1 leading-relaxed">
+                Select size, filling, cake inscription, and upload an
+                inspiration photo if needed.
+              </p>
+            </div>
+            <div>
+              <span className="text-xs font-bold text-caramel uppercase tracking-wider">
+                02 • Book Date
+              </span>
+              <h3 className="font-display text-lg font-bold text-espresso mt-1">
+                Choose Pickup or Delivery
+              </h3>
+              <p className="text-xs text-mocha mt-1 leading-relaxed">
+                Pick an available date from the bakery&apos;s live booking
+                calendar.
+              </p>
+            </div>
+            <div>
+              <span className="text-xs font-bold text-caramel uppercase tracking-wider">
+                03 • Confirm &amp; Track
+              </span>
+              <h3 className="font-display text-lg font-bold text-espresso mt-1">
+                Submit {bakery.depositPercentage}% Deposit
+              </h3>
+              <p className="text-xs text-mocha mt-1 leading-relaxed">
+                Upload your Telebirr or CBE transfer receipt and track your
+                cake status online.
+              </p>
+            </div>
           </div>
-        )}
+        </section>
       </main>
+
+      {/* Standardized Bakery Footer */}
+      <footer className="bg-espresso text-cream border-t border-mocha/40">
+        <div className="max-w-6xl mx-auto px-4 py-12 grid md:grid-cols-3 gap-8">
+          <div className="space-y-3">
+            <h3 className="font-display text-2xl font-bold text-cream">
+              {bakery.name}
+            </h3>
+            {bakery.description && (
+              <p className="text-xs text-latte/80 leading-relaxed max-w-xs">
+                {bakery.description}
+              </p>
+            )}
+            <p className="text-xs text-latte/90 flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-caramel shrink-0" />
+              {bakery.address ? `${bakery.address}, ` : ''}
+              {bakery.city}
+            </p>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <h4 className="font-semibold uppercase tracking-widest text-caramel">
+              Quick Links
+            </h4>
+            <div className="flex flex-col gap-2 text-latte/90">
+              <a href="#menu" className="hover:text-cream transition">
+                Browse Cake Menu
+              </a>
+              <Link
+                to="/b/$slug/track"
+                params={{ slug: bakery.slug }}
+                className="hover:text-cream transition"
+              >
+                Track Existing Order
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowQrModal(true)}
+                className="text-left hover:text-cream transition"
+              >
+                Share Storefront QR Code
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <h4 className="font-semibold uppercase tracking-widest text-caramel">
+              Contact &amp; Orders
+            </h4>
+            <p className="flex items-center gap-1.5 text-latte/90">
+              <Phone className="w-3.5 h-3.5 text-caramel" />
+              {bakery.phone}
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {bakery.whatsappNumber && (
+                <a
+                  href={buildWhatsAppLink(
+                    bakery.whatsappNumber,
+                    `Hello ${bakery.name}, I'd like to inquire about a cake.`,
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3.5 py-1.5 rounded-full bg-[#36251E] border border-mocha text-cream hover:bg-mocha transition"
+                >
+                  WhatsApp
+                </a>
+              )}
+              {bakery.telegramUsername && (
+                <a
+                  href={buildTelegramLink(bakery.telegramUsername)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3.5 py-1.5 rounded-full bg-[#36251E] border border-mocha text-cream hover:bg-mocha transition"
+                >
+                  Telegram
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-mocha/40 py-4 px-4">
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-latte/75">
+            <span>
+              &copy; {new Date().getFullYear()} {bakery.name}. All rights
+              reserved.
+            </span>
+            <span>
+              Powered by{' '}
+              <Link to="/" className="text-caramel font-semibold hover:underline">
+                CakeHub SaaS
+              </Link>
+            </span>
+          </div>
+        </div>
+      </footer>
 
       {selectedCake && (
         <OrderModal

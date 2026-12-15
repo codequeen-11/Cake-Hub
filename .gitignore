@@ -17,7 +17,8 @@ build/
 .env.*.local
 
 # Uploads & logs
-uploads/
+/uploads/
+apps/api/uploads/
 *.log
 npm-debug.log*
 

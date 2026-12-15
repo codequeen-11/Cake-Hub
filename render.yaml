@@ -9,7 +9,7 @@ services:
     name: cakehub-api
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build --workspace=@cakehub/shared && npm run db:generate && npm run build --workspace=@cakehub/api
+    buildCommand: npm ci && npm run build --workspace=@cakehub/shared && npm run build --workspace=@cakehub/db && npm run build --workspace=@cakehub/api
     startCommand: npx prisma db push --schema=packages/db/prisma/schema.prisma && node apps/api/dist/main.js
     envVars:
       - key: NODE_ENV

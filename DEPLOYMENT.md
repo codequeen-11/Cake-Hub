@@ -34,11 +34,21 @@ CakeHub is structured so you can deploy **Backend + PostgreSQL on Render** and *
 
 ---
 
-## 3. Deploying on Ethiodeploy / Ubuntu VPS Later
+## 3. Deploying Both Frontend & Backend on Ethiodeploy (Docker)
 
-- **Backend API:** Use `infra/Dockerfile.api` (build context = repository root):
-  ```bash
-  docker build -f infra/Dockerfile.api -t cakehub-api .
-  docker run -d --name cakehub-api -p 3001:3001 --env-file .env -v cakehub_uploads:/app/uploads cakehub-api
-  ```
-- **Frontend PWA:** Build static assets (`npm run build --workspace=@cakehub/shared && VITE_API_URL=/api npm run build --workspace=@cakehub/web`) and copy `apps/web/dist/client` to `/var/www/cakehub/client` with `infra/nginx/cakehub.conf`.
+Using the Dockerfiles avoids Nixpacks monorepo auto-detection errors:
+
+1. **PostgreSQL Database:** Create a PostgreSQL service on Ethiodeploy and copy its `DATABASE_URL`.
+2. **Backend API (`apps/api`):**
+   - **Build Pack:** Dockerfile → `infra/Dockerfile.api` (Build Context: `.`)
+   - **Port:** `3001`
+   - **Env Vars:** `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` (your frontend domain), `TELEGRAM_BOT_TOKEN` (optional), `UPLOAD_DIR=./uploads`
+   - **Persistent Volume (recommended):** Mount at `/app/uploads` so uploaded cake/receipt images persist across redeploys.
+3. **Frontend PWA (`apps/web`):**
+   - **Build Pack:** Dockerfile → `infra/Dockerfile.web` (Build Context: `.`)
+   - **Port:** `80`
+   - **Build Arg / Env Var:** `VITE_API_URL=https://<your-api-domain>/api` (must be available at build time!)
+4. **Seed Demo Data (once):** Run `npm run db:seed` in the API container shell.
+
+### Optional: Raw Ubuntu VPS + Nginx
+If deploying directly on a VPS without Ethiodeploy, copy `apps/web/dist/client` to `/var/www/cakehub/client` and use `infra/nginx/cakehub.conf`.

@@ -1,11 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build --workspace=@cakehub/shared && npm run build --workspace=@cakehub/web",
+  "framework": null,
+  "buildCommand": "npm run build --workspace=@cakehub/shared && npm run build --workspace=@cakehub/web && cp apps/web/dist/client/_shell.html apps/web/dist/client/index.html",
   "outputDirectory": "apps/web/dist/client",
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "/_shell.html"
+      "destination": "/index.html"
     }
   ]
 }

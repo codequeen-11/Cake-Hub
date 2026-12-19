@@ -17,15 +17,15 @@ async function bootstrap() {
   mkdirSync(uploadDir, { recursive: true });
   app.useStaticAssets(uploadDir, { prefix: '/uploads' });
 
-  app.setGlobalPrefix('api');
+  app.setGlobalPrefix('api', { exclude: ['', 'healthz'] });
   app.enableCors({
     origin: process.env.CORS_ORIGIN?.split(',') ?? ['http://localhost:3000'],
     credentials: true,
   });
 
   const port = Number(process.env.PORT ?? process.env.API_PORT ?? 3001);
-  await app.listen(port);
-  console.log(`CakeHub API running on http://localhost:${port}/api`);
+  await app.listen(port, '0.0.0.0');
+  console.log(`CakeHub API running on http://0.0.0.0:${port}/api`);
 }
 
 bootstrap();
